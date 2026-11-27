@@ -30,15 +30,19 @@ class AppTheme {
   static const Color darkBackground = deepBurgundy;
 
   static const LinearGradient goldGradient = LinearGradient(
-    colors: [butterYellow, butterYellow],
+    colors: [Color(0xFFFFE082), Color(0xFFFEC40B), Color(0xFFC98A00)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient maroonGradient = LinearGradient(
-    colors: [deepBurgundy, deepBurgundy],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF8B1538),
+      Color(0xFF731328),
+      Color(0xFF3A0611),
+    ],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
   );
 
   static ThemeData get festiveLightTheme {
