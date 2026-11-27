@@ -26,45 +26,57 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.maroonGradient),
-        child: SafeArea(
-          child: FutureBuilder(
-            future: _screens,
-            builder: (context, snap) {
-              final screens = snap.data ?? const [(title: 'The wedding gift that becomes their forever.', body: 'Loved ones contribute toward a couple\'s first home.')];
-              final current = screens[_step.clamp(0, screens.length - 1)];
-              final last = _step >= screens.length - 1;
-              return Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Spacer(),
-                  Text('Plot Their Future', style: GoogleFonts.outfit(color: AppTheme.lightGold, letterSpacing: 2, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  Text(current.title, style: GoogleFonts.cinzel(fontSize: 28, fontWeight: FontWeight.bold, color: AppTheme.palePine)),
-                  const SizedBox(height: 12),
-                  Text(current.body, style: GoogleFonts.playfairDisplay(fontSize: 16, color: AppTheme.palePine, height: 1.4)),
-                  const Spacer(),
-                  Row(children: [
-                    TextButton(onPressed: _finish, child: Text('Skip', style: GoogleFonts.outfit(color: AppTheme.palePine))),
-                    const Spacer(),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.royalGold, foregroundColor: AppTheme.crimsonMaroon),
-                      onPressed: () {
-                        if (!last) {
-                          setState(() => _step += 1);
-                        } else {
-                          _finish();
-                        }
-                      },
-                      child: Text(last ? 'Get started' : 'Next'),
-                    ),
-                  ]),
-                ]),
-              );
-            },
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            decoration: const BoxDecoration(gradient: AppTheme.maroonGradient),
           ),
-        ),
+          Opacity(
+            opacity: 0.60,
+            child: Image.asset(
+              'assets/images/floral.jpg',
+              fit: BoxFit.cover,
+            ),
+          ),
+          SafeArea(
+            child: FutureBuilder(
+              future: _screens,
+              builder: (context, snap) {
+                final screens = snap.data ?? const [(title: 'The wedding gift that becomes their forever.', body: 'Loved ones contribute toward a couple\'s first home.')];
+                final current = screens[_step.clamp(0, screens.length - 1)];
+                final last = _step >= screens.length - 1;
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Spacer(),
+                    Text('Plot Their Future', style: GoogleFonts.outfit(color: AppTheme.lightGold, letterSpacing: 2, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    Text(current.title, style: GoogleFonts.cinzel(fontSize: 28, fontWeight: FontWeight.bold, color: AppTheme.palePine)),
+                    const SizedBox(height: 12),
+                    Text(current.body, style: GoogleFonts.playfairDisplay(fontSize: 16, color: AppTheme.palePine, height: 1.4)),
+                    const Spacer(),
+                    Row(children: [
+                      TextButton(onPressed: _finish, child: Text('Skip', style: GoogleFonts.outfit(color: AppTheme.palePine))),
+                      const Spacer(),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.royalGold, foregroundColor: AppTheme.crimsonMaroon),
+                        onPressed: () {
+                          if (!last) {
+                            setState(() => _step += 1);
+                          } else {
+                            _finish();
+                          }
+                        },
+                        child: Text(last ? 'Get started' : 'Next'),
+                      ),
+                    ]),
+                  ]),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -109,20 +121,84 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your profile')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: Text('Your profile', style: GoogleFonts.cinzel(color: AppTheme.lightGold, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: AppTheme.lightGold),
+      ),
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          Text('Name, occupation and a password. Next time you can sign in with the password or a one-time code.', style: GoogleFonts.outfit(color: AppTheme.textMuted)),
-          const SizedBox(height: 16),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
-          const SizedBox(height: 12),
-          TextField(controller: _occupation, decoration: const InputDecoration(labelText: 'Occupation')),
-          const SizedBox(height: 12),
-          TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Password (8+ characters)')),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: GoogleFonts.outfit(color: AppTheme.crimsonMaroon))),
-          const SizedBox(height: 16),
-          ElevatedButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : 'Continue')),
+          Container(decoration: const BoxDecoration(gradient: AppTheme.maroonGradient)),
+          Opacity(
+            opacity: 0.60,
+            child: Image.asset('assets/images/floral.jpg', fit: BoxFit.cover),
+          ),
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  'Name, occupation and a password. Next time you can sign in with the password or a one-time code.',
+                  style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.75)),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _name,
+                  style: GoogleFonts.outfit(color: AppTheme.palePine),
+                  decoration: InputDecoration(
+                    labelText: 'Name',
+                    labelStyle: GoogleFonts.outfit(color: AppTheme.lightGold),
+                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.palePine.withValues(alpha: 0.2))),
+                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.lightGold)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _occupation,
+                  style: GoogleFonts.outfit(color: AppTheme.palePine),
+                  decoration: InputDecoration(
+                    labelText: 'Occupation',
+                    labelStyle: GoogleFonts.outfit(color: AppTheme.lightGold),
+                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.palePine.withValues(alpha: 0.2))),
+                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.lightGold)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _password,
+                  obscureText: true,
+                  style: GoogleFonts.outfit(color: AppTheme.palePine),
+                  decoration: InputDecoration(
+                    labelText: 'Password (8+ characters)',
+                    labelStyle: GoogleFonts.outfit(color: AppTheme.lightGold),
+                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.palePine.withValues(alpha: 0.2))),
+                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.lightGold)),
+                  ),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(_error!, style: GoogleFonts.outfit(color: const Color(0xFFFF8A80))),
+                  ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.royalGold,
+                    foregroundColor: AppTheme.crimsonMaroon,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: _busy ? null : _save,
+                  child: Text(_busy ? 'Saving…' : 'Continue', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

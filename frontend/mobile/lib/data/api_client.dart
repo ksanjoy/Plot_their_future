@@ -84,6 +84,7 @@ class ApiClient {
           connectTimeout: const Duration(seconds: 15),
           receiveTimeout: const Duration(seconds: 30),
           contentType: 'application/json',
+          headers: const {'ngrok-skip-browser-warning': 'true'},
         )) {
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
