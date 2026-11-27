@@ -23,17 +23,20 @@ export class OtpService {
   private hash = (phone: string, otp: string) => hmacSha256(this.env.OTP_PEPPER, `${phone}:${otp}`);
 
   async issue(phone: string): Promise<{ otp: string; requestId: string; resendAfterSec: number }> {
-    const cooldown = await this.redis.client.set(`otp:cool:${phone}`, '1', 'EX', RESEND_COOLDOWN_SEC, 'NX');
-    if (cooldown !== 'OK') {
-      const ttl = await this.redis.client.ttl(`otp:cool:${phone}`);
-      throw new HttpException(
-        { code: 'OTP_COOLDOWN', message: `Please wait ${Math.max(ttl, 1)}s before requesting another code`, retryAfterSec: ttl },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-    const hourly = await this.redis.hit(`otp:hour:${phone}`, 3600);
-    if (hourly > MAX_REQUESTS_PER_HOUR) {
-      throw new HttpException({ code: 'OTP_LIMIT', message: 'Too many codes requested. Try again in an hour.' }, HttpStatus.TOO_MANY_REQUESTS);
+    const isDev = this.env.NODE_ENV !== 'production' || !!this.env.EXPOSE_DEV_OTP;
+    if (!isDev) {
+      const cooldown = await this.redis.client.set(`otp:cool:${phone}`, '1', 'EX', RESEND_COOLDOWN_SEC, 'NX');
+      if (cooldown !== 'OK') {
+        const ttl = await this.redis.client.ttl(`otp:cool:${phone}`);
+        throw new HttpException(
+          { code: 'OTP_COOLDOWN', message: `Please wait ${Math.max(ttl, 1)}s before requesting another code`, retryAfterSec: ttl },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      const hourly = await this.redis.hit(`otp:hour:${phone}`, 3600);
+      if (hourly > MAX_REQUESTS_PER_HOUR) {
+        throw new HttpException({ code: 'OTP_LIMIT', message: 'Too many codes requested. Try again in an hour.' }, HttpStatus.TOO_MANY_REQUESTS);
+      }
     }
 
     const otp = randomOtp();

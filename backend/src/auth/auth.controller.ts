@@ -42,7 +42,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 50, ttl: 60_000 } })
   @Post('request-otp')
   @HttpCode(200)
   requestOtp(@Body({ schema: requestOtpSchema }) body: z.infer<typeof requestOtpSchema>) {
