@@ -33,11 +33,11 @@ body {
 }
 
 @utility gold-gradient {
-  background: var(--butter-yellow);
+  background: linear-gradient(135deg, #ffe082 0%, #fec40b 50%, #c98a00 100%);
 }
 
 @utility maroon-gradient {
-  background: var(--deep-burgundy);
+  background: linear-gradient(180deg, #8b1538 0%, #731328 50%, #3a0611 100%);
 }
 
 @utility text-gold-gradient {
