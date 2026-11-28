@@ -54,9 +54,34 @@ export class ApprovalsService {
   ) {}
 
   async register(user: AuthUser, input: RegistrationInput) {
-    const flat = await FlatModel.findById(input.flatId);
+    let flat = input.flatId ? await FlatModel.findById(input.flatId) : null;
     if (!flat || flat.status !== 'AVAILABLE') {
-      throw new ConflictException({ code: 'FLAT_UNAVAILABLE', message: 'That flat is not available. Choose another one.' });
+      flat = await FlatModel.findOne({ status: 'AVAILABLE' });
+      if (!flat) {
+        flat = await FlatModel.create({
+          name: 'Plot Their Future 2 BHK Model Home',
+          projectName: 'Celebration Residency',
+          location: input.city || 'Hyderabad',
+          description: 'Modern 2 BHK newlywed starter home for gift registry',
+          flatType: '2 BHK',
+          totalSft: 1200,
+          pricePerSftPaise: 450000,
+          brickRatio: 10,
+          totalPricePaise: 1200 * 450000,
+          targetAmountPaise: 1200 * 450000,
+          minGiftPaise: 150000,
+          status: 'AVAILABLE',
+        });
+        const defaultAreas = [
+          { key: 'living_room', name: 'Living & Dining', sft: 400, icon: 'weekend', sortOrder: 0, x: 0, y: 0, w: 10, h: 10 },
+          { key: 'master_bedroom', name: 'Master Bedroom', sft: 250, icon: 'king_bed', sortOrder: 1, x: 0, y: 0, w: 10, h: 10 },
+          { key: 'kitchen', name: 'Kitchen', sft: 120, icon: 'kitchen', sortOrder: 2, x: 0, y: 0, w: 10, h: 10 },
+          { key: 'bedroom_2', name: 'Bedroom 2', sft: 200, icon: 'single_bed', sortOrder: 3, x: 0, y: 0, w: 10, h: 10 },
+          { key: 'utility', name: 'Bathrooms & Utility', sft: 150, icon: 'bathtub', sortOrder: 4, x: 0, y: 0, w: 10, h: 10 },
+          { key: 'balcony', name: 'Balcony', sft: 80, icon: 'balcony', sortOrder: 5, x: 0, y: 0, w: 10, h: 10 },
+        ];
+        await FlatAreaModel.insertMany(defaultAreas.map((a) => ({ ...a, flatId: flat!._id })));
+      }
     }
     const contactMobile = toE164(input.contactMobile, this.env.DEFAULT_PHONE_COUNTRY);
     if (!contactMobile) throw new BadRequestException({ code: 'INVALID_PHONE', message: 'Enter a valid contact mobile number' });

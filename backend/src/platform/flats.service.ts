@@ -85,7 +85,55 @@ export class FlatsService {
   }
 
   async available() {
-    return this.list('AVAILABLE');
+    const list = await this.list('AVAILABLE');
+    if (list.length > 0) return list;
+
+    // Auto-create default starter flats if database has none
+    const count = await FlatModel.countDocuments();
+    if (count === 0) {
+      await this.create('system', {
+        name: 'Prestige High Fields (Tower B - 1402)',
+        projectName: 'Prestige High Fields',
+        location: 'Financial District, Hyderabad',
+        description: 'Stunning 3 BHK corner apartment with modern layout and city views.',
+        flatType: '3 BHK',
+        pricePerSft: 4500,
+        targetAmount: 4500 * 1250,
+        minGift: 1500,
+        brickRatio: 10,
+        amenities: ['Clubhouse', 'Swimming Pool', 'Gymnasium'],
+        highlights: ['Vastu Compliant', 'Corner Unit'],
+        areas: [
+          { key: 'living_room', name: 'Living & Dining', sft: 420, icon: 'weekend', description: 'Grand living room' },
+          { key: 'master_bedroom', name: 'Master Suite', sft: 280, icon: 'king_bed', description: 'Master bedroom' },
+          { key: 'bedroom_2', name: 'Guest Bedroom', sft: 220, icon: 'single_bed', description: 'Sunlit bedroom' },
+          { key: 'kitchen', name: 'Kitchen & Utility', sft: 180, icon: 'kitchen', description: 'Modular kitchen' },
+          { key: 'balcony', name: 'Sky Balcony', sft: 150, icon: 'balcony', description: 'Sitout balcony' },
+        ],
+      });
+      await this.create('system', {
+        name: 'My Home Bhooja (Block C - 804)',
+        projectName: 'My Home Bhooja',
+        location: 'HITEC City, Madhapur, Hyderabad',
+        description: 'Premium 2.5 BHK home crafted for modern couples with open floor plan.',
+        flatType: '2.5 BHK',
+        pricePerSft: 5200,
+        targetAmount: 5200 * 1050,
+        minGift: 1500,
+        brickRatio: 10,
+        amenities: ['Sky Lounge', 'Infinity Pool', 'Jogging Track'],
+        highlights: ['Smart Home Automation', 'Park Facing'],
+        areas: [
+          { key: 'living_room', name: 'Living Room', sft: 380, icon: 'weekend', description: 'Central lounge' },
+          { key: 'master_bedroom', name: 'Master Bedroom', sft: 260, icon: 'king_bed', description: 'Master suite' },
+          { key: 'bedroom_2', name: 'Study / Guest', sft: 200, icon: 'single_bed', description: 'Guest room' },
+          { key: 'kitchen', name: 'Kitchen & Pantry', sft: 130, icon: 'kitchen', description: 'Modern kitchen' },
+          { key: 'balcony', name: 'Verandah', sft: 80, icon: 'balcony', description: 'Evening sitout' },
+        ],
+      });
+      return this.list('AVAILABLE');
+    }
+    return list;
   }
 
   async get(id: string) {

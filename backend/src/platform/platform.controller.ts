@@ -63,7 +63,7 @@ const registrationSchema = z.object({
   contactMobile: z.string().min(6).max(20),
   coverPhotoUrl: z.string().trim().max(500).nullish(),
   cardImageUrl: z.string().trim().max(500).nullish(),
-  flatId: objectId,
+  flatId: objectId.nullish(),
   slug: z.string().regex(SLUG_REGEX).min(3).max(60).optional(),
   ceremonies: z.array(ceremonySchema).min(1).max(12),
 });
