@@ -2,44 +2,47 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  static const Color palePine = Color(0xFFFDF0D6);
-  static const Color deepBurgundy = Color(0xFF731328);
-  static const Color butterYellow = Color(0xFFFEC40B);
+  // Quiet luxury champagne & velvet wine palette (matching reference)
+  static const Color champagneCream = Color(0xFFF5EBE1); // Warm luxury champagne cream
+  static const Color softChampagne = Color(0xFFEFE8E1);  // Soft champagne ivory
+  static const Color palePine = Color(0xFFF7F1EB);       // Background champagne ivory
+  static const Color deepBurgundy = Color(0xFF4A0A18);   // Velvet wine / maroon
+  static const Color butterYellow = champagneCream;      // Replaced bright yellow with champagne cream
 
   static const Color ivoryBackground = palePine;
-  static const Color surfaceWhite = palePine;
+  static const Color surfaceWhite = champagneCream;
   static const Color crimsonMaroon = deepBurgundy;
   static const Color deepCrimson = deepBurgundy;
-  static const Color royalGold = butterYellow;
-  static const Color primaryGold = butterYellow;
-  static const Color lightGold = butterYellow;
+  static const Color royalGold = champagneCream;
+  static const Color primaryGold = champagneCream;
+  static const Color lightGold = champagneCream;
   static const Color deepGold = deepBurgundy;
-  static const Color goldBorder = deepBurgundy;
-  static const Color goldCardFill = palePine;
-  static const Color marigoldOrange = butterYellow;
-  static const Color marigoldYellow = butterYellow;
+  static const Color goldBorder = softChampagne;
+  static const Color goldCardFill = champagneCream;
+  static const Color marigoldOrange = softChampagne;
+  static const Color marigoldYellow = champagneCream;
   static const Color textDark = deepBurgundy;
-  static const Color textLight = palePine;
+  static const Color textLight = champagneCream;
   static const Color textMuted = deepBurgundy;
   static const Color greenVerified = deepBurgundy;
-  static const Color accentEmerald = butterYellow;
+  static const Color accentEmerald = softChampagne;
   static const Color accentRose = deepBurgundy;
-  static const Color surfaceCard = palePine;
-  static const Color surfaceCardElevated = palePine;
+  static const Color surfaceCard = champagneCream;
+  static const Color surfaceCardElevated = champagneCream;
   static const Color darkSurface = deepBurgundy;
   static const Color darkBackground = deepBurgundy;
 
   static const LinearGradient goldGradient = LinearGradient(
-    colors: [Color(0xFFFFE082), Color(0xFFFEC40B), Color(0xFFC98A00)],
+    colors: [Color(0xFFFFF9F2), Color(0xFFF5EBE1), Color(0xFFDFCDBD)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient maroonGradient = LinearGradient(
     colors: [
-      Color(0xFF8B1538),
-      Color(0xFF731328),
-      Color(0xFF3A0611),
+      Color(0xFF6B0E23),
+      Color(0xFF420815),
+      Color(0xFF26040C),
     ],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
