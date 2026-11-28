@@ -109,16 +109,19 @@ class _HomeScreenBodyState extends ConsumerState<_HomeScreenBody> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Background Gradient
+          // Quiet luxury ivory champagne background with blended floral damask texture
           Container(
-            decoration: const BoxDecoration(gradient: AppTheme.maroonGradient),
+            color: AppTheme.ivoryBackground,
           ),
-          // Floral Pattern Overlay
-          Opacity(
-            opacity: 0.60,
-            child: Image.asset(
-              'assets/images/floral.jpg',
-              fit: BoxFit.cover,
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.35,
+              child: Image.asset(
+                'assets/images/IvoryFloral.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
             ),
           ),
           // Sliding Tab Pages
@@ -183,22 +186,36 @@ class _BrandHeader extends StatelessWidget {
         Expanded(
           child: Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.asset(
-                  'assets/images/app_icon.png',
-                  width: 38,
-                  height: 38,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.deepBurgundy.withValues(alpha: 0.12),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1.5),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset(
+                    'assets/images/app_icon.png',
                     width: 38,
                     height: 38,
-                    decoration: BoxDecoration(
-                      color: AppTheme.lightGold.withValues(alpha: 0.20),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.40)),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppTheme.lightGold.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.40)),
+                      ),
+                      child: const Icon(Icons.home_work_rounded, color: AppTheme.lightGold, size: 20),
                     ),
-                    child: const Icon(Icons.home_work_rounded, color: AppTheme.lightGold, size: 20),
                   ),
                 ),
               ),
@@ -214,7 +231,7 @@ class _BrandHeader extends StatelessWidget {
                       style: GoogleFonts.cinzel(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.lightGold,
+                        color: AppTheme.deepBurgundy,
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -226,7 +243,7 @@ class _BrandHeader extends StatelessWidget {
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 11,
                         fontStyle: FontStyle.italic,
-                        color: AppTheme.palePine.withValues(alpha: 0.90),
+                        color: AppTheme.deepBurgundy.withValues(alpha: 0.78),
                       ),
                     ),
                   ],
@@ -273,62 +290,55 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
     final session = widget.session;
 
     return RefreshIndicator(
-      color: AppTheme.lightGold,
-      backgroundColor: const Color(0xFF4A0A18),
+      color: AppTheme.deepBurgundy,
+      backgroundColor: AppTheme.champagneCream,
       onRefresh: () => ref.read(authProvider.notifier).reload(),
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         children: [
           // Brand Logo, Title & Caption
-          _BrandHeader(
-            trailing: session.weddings.isNotEmpty
-                ? GestureDetector(
-                    onTap: widget.onGoToInvitations,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.lightGold.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.35)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.mail_outline_rounded, size: 14, color: AppTheme.lightGold),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${session.weddings.length}',
-                            style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.lightGold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : null,
-          ),
+          const _BrandHeader(),
           const SizedBox(height: 16),
 
           // 1. Interactive Image Showcase Carousel
           const _InteractiveShowcase(),
           const SizedBox(height: 16),
 
-          // Tagline
-          Center(
-            child: Text(
-              'Celebrate the wedding. Build the future.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 17,
-                fontStyle: FontStyle.italic,
-                color: AppTheme.palePine,
-              ),
+          // Tagline & Concept Intro
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Column(
+              children: [
+                Center(
+                  child: Text(
+                    'Celebrate the wedding. Build the future.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 17,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.deepBurgundy,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Skip repetitive boxed gifts that lose value over time. Plot Their Future transforms wedding envelopes into real, tangible square feet of the newlyweds\' dream home.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.outfit(
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: AppTheme.deepBurgundy.withValues(alpha: 0.78),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+
+          // App Feature Highlights
+          const _AppFeaturesShowcase(),
+          const SizedBox(height: 18),
 
           // 2. Interactive Floor Plan Tap-to-Gift Simulator
           const _InteractiveFloorPlanDemo(),
@@ -346,12 +356,12 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.lightGold,
+                      color: AppTheme.deepBurgundy,
                     ),
                   ),
                   TextButton(
                     onPressed: widget.onGoToInvitations,
-                    child: Text('View all', style: GoogleFonts.outfit(color: AppTheme.lightGold, fontSize: 13)),
+                    child: Text('View all', style: GoogleFonts.outfit(color: AppTheme.deepBurgundy, fontSize: 13, fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
@@ -534,10 +544,144 @@ class _InteractiveShowcaseState extends State<_InteractiveShowcase> {
               width: isCurrent ? 22 : 6,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(4),
-                color: isCurrent ? AppTheme.lightGold : AppTheme.palePine.withValues(alpha: 0.30),
+                color: isCurrent ? AppTheme.deepBurgundy : AppTheme.deepBurgundy.withValues(alpha: 0.25),
               ),
             );
           }),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// APP FEATURE HIGHLIGHTS SHOWCASE
+// ---------------------------------------------------------------------------
+class _AppFeaturesShowcase extends StatelessWidget {
+  const _AppFeaturesShowcase();
+
+  static const List<({String icon, String title, String desc})> _features = [
+    (
+      icon: '🧱',
+      title: 'Gift Square Feet',
+      desc: 'Fund bricks or entire rooms directly toward their future home equity.',
+    ),
+    (
+      icon: '📐',
+      title: 'Interactive Blueprint',
+      desc: 'Select rooms on the 3D floor plan to see real-time building progress.',
+    ),
+    (
+      icon: '📺',
+      title: 'Live Stage Blessings',
+      desc: 'Your photos and wishes are beamed live onto the banquet LED screen.',
+    ),
+    (
+      icon: '🔒',
+      title: 'Protected Escrow',
+      desc: '100% transparent contributions securely held for direct builder milestones.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 98,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _features.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final f = _features[index];
+              return Container(
+                width: 175,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppTheme.deepBurgundy.withValues(alpha: 0.18),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.deepBurgundy.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        Text(f.icon, style: const TextStyle(fontSize: 18)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            f.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.deepBurgundy,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      f.desc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontSize: 10.5,
+                        height: 1.35,
+                        color: AppTheme.deepBurgundy.withValues(alpha: 0.70),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+        Center(
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const WhyGiftSqFtScreen()),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Why gift square feet instead of boxed gifts?',
+                    style: GoogleFonts.outfit(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.deepBurgundy,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 13,
+                    color: AppTheme.deepBurgundy,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -683,7 +827,7 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
     ),
     _FloorPlanRoomDef(
       id: 'master_bath',
-      name: 'Master Bath & Dress',
+      name: 'Master Bath',
       icon: '🚿',
       x: 0.08,
       y: 0.10,
@@ -735,6 +879,7 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
 
   // Gifted bricks store format: "${roomId}_${col}_${row}"
   final Set<String> _giftedBricks = {};
+  final Set<String> _hiddenRoomIds = {}; // Floating room names hidden by user; auto-restored on app reopen
   String _selectedRoomId = 'living';
 
   @override
@@ -796,9 +941,7 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
     HapticFeedback.lightImpact();
     setState(() {
       _giftedBricks.clear();
-      if (widget.customRooms == null) {
-        _giftedBricks.addAll({'living_0_0', 'living_1_0', 'kitchen_0_0'});
-      }
+      _hiddenRoomIds.clear();
       _selectedRoomId = _rooms.isNotEmpty ? _rooms.first.id : 'living';
     });
   }
@@ -826,18 +969,24 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.palePine.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.28)),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.palePine, // Warm luxury ivory matching WhyGiftSqFtScreen
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: AppTheme.deepBurgundy.withValues(alpha: 0.22),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.deepBurgundy.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
-          child: Column(
+        ],
+      ),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 1. Header (Zero overflow)
@@ -847,7 +996,7 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                   Expanded(
                     child: Row(
                       children: [
-                        const Icon(Icons.architecture_rounded, color: AppTheme.lightGold, size: 18),
+                        const Icon(Icons.architecture_rounded, color: AppTheme.deepBurgundy, size: 18),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -857,7 +1006,7 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                             style: GoogleFonts.outfit(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.lightGold,
+                              color: AppTheme.deepBurgundy,
                             ),
                           ),
                         ),
@@ -868,16 +1017,16 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppTheme.lightGold.withValues(alpha: 0.20),
+                      color: AppTheme.deepBurgundy.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.45)),
+                      border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.35)),
                     ),
                     child: Text(
                       '$_fundedBricksCount / $_totalHouseBricks bricks',
                       style: GoogleFonts.outfit(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.lightGold,
+                        color: AppTheme.deepBurgundy,
                       ),
                     ),
                   ),
@@ -888,7 +1037,7 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                 'Tap square feet or individual bricks to simulate blessings building their future home:',
                 style: GoogleFonts.outfit(
                   fontSize: 12,
-                  color: AppTheme.palePine.withValues(alpha: 0.75),
+                  color: AppTheme.deepBurgundy.withValues(alpha: 0.82),
                 ),
               ),
               const SizedBox(height: 14),
@@ -898,14 +1047,14 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF380712), // Deep velvet terracotta maroon
+                    color: const Color(0xFFFAF4EE), // Pure luxury ivory architectural canvas
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.35)),
+                    border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.25), width: 1.2),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.40),
+                        color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
                         blurRadius: 10,
-                        offset: const Offset(0, 4),
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
@@ -913,17 +1062,79 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                     aspectRatio: 0.72,
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        return GestureDetector(
-                          onTapUp: (details) =>
-                              _handleCanvasTap(details.localPosition, constraints.biggest),
-                          child: CustomPaint(
-                            size: constraints.biggest,
-                            painter: _FloorPlanCanvasPainter(
-                              rooms: _rooms,
-                              giftedBricks: _giftedBricks,
-                              selectedRoomId: _selectedRoomId,
+                        final w = constraints.maxWidth;
+                        final h = constraints.maxHeight;
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            GestureDetector(
+                              onTapUp: (details) =>
+                                  _handleCanvasTap(details.localPosition, constraints.biggest),
+                              child: CustomPaint(
+                                size: constraints.biggest,
+                                painter: _FloorPlanCanvasPainter(
+                                  rooms: _rooms,
+                                  giftedBricks: _giftedBricks,
+                                  selectedRoomId: _selectedRoomId,
+                                ),
+                              ),
                             ),
-                          ),
+                            // Floating interactive Room Name badges with small close button
+                            for (final room in _rooms)
+                              if (!_hiddenRoomIds.contains(room.id))
+                                Positioned(
+                                  left: (room.x + room.w / 2) * w,
+                                  top: (room.y + room.h / 2) * h,
+                                  child: FractionalTranslation(
+                                    translation: const Offset(-0.5, -0.5),
+                                    child: _buildFloatingRoomBadge(room, w, h),
+                                  ),
+                                ),
+
+                            // Top-right restore button if any room names are dismissed
+                            if (_hiddenRoomIds.isNotEmpty)
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    setState(() => _hiddenRoomIds.clear());
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFAF4EE).withValues(alpha: 0.95),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.30), width: 0.8),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppTheme.deepBurgundy.withValues(alpha: 0.10),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1.5),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.visibility_outlined, size: 11, color: AppTheme.deepBurgundy),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          'Show Names',
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppTheme.deepBurgundy,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         );
                       },
                     ),
@@ -938,8 +1149,8 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                 child: LinearProgressIndicator(
                   value: _progress.clamp(0.0, 1.0),
                   minHeight: 6,
-                  backgroundColor: Colors.black.withValues(alpha: 0.35),
-                  color: AppTheme.champagneCream,
+                  backgroundColor: AppTheme.deepBurgundy.withValues(alpha: 0.12),
+                  color: AppTheme.deepBurgundy,
                 ),
               ),
               const SizedBox(height: 10),
@@ -948,27 +1159,33 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Total: ${Formatters.inr(_totalAmount * 100)}',
-                        style: GoogleFonts.outfit(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.lightGold,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Total: ${Formatters.inr(_totalAmount * 100)}',
+                          style: GoogleFonts.outfit(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.deepBurgundy,
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${_fundedSqFt.toStringAsFixed(1)} / ${_totalSqFt.toStringAsFixed(1)} sq.ft. funded (${(_progress * 100).toInt()}%)',
-                        style: GoogleFonts.outfit(
-                          fontSize: 10,
-                          color: AppTheme.palePine.withValues(alpha: 0.70),
+                        Text(
+                          '${_fundedSqFt.toStringAsFixed(1)} / ${_totalSqFt.toStringAsFixed(1)} sq.ft. funded (${(_progress * 100).toInt()}%)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(
+                            fontSize: 10.5,
+                            color: AppTheme.deepBurgundy.withValues(alpha: 0.65),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       GestureDetector(
                         onTap: _reset,
@@ -977,8 +1194,9 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                           child: Text(
                             'Reset',
                             style: GoogleFonts.outfit(
-                              fontSize: 11,
-                              color: AppTheme.palePine.withValues(alpha: 0.75),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.deepBurgundy.withValues(alpha: 0.70),
                             ),
                           ),
                         ),
@@ -989,16 +1207,16 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppTheme.lightGold.withValues(alpha: 0.15),
+                            color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.35)),
+                            border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.30)),
                           ),
                           child: Text(
                             'Fill All',
                             style: GoogleFonts.outfit(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.lightGold,
+                              color: AppTheme.deepBurgundy,
                             ),
                           ),
                         ),
@@ -1009,7 +1227,78 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
               ),
             ],
           ),
+        );
+  }
+
+  Widget _buildFloatingRoomBadge(_FloorPlanRoomDef room, double canvasW, double canvasH) {
+    final isSelected = room.id == _selectedRoomId;
+    final isSmallRoom = (room.w * canvasW < 90);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isSmallRoom ? 6 : 8,
+        vertical: 3.5,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF4EE).withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isSelected
+              ? AppTheme.deepBurgundy
+              : AppTheme.deepBurgundy.withValues(alpha: 0.35),
+          width: isSelected ? 1.2 : 0.9,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.deepBurgundy.withValues(alpha: 0.16),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              setState(() {
+                _selectedRoomId = room.id;
+              });
+            },
+            child: Text(
+              room.name,
+              style: GoogleFonts.outfit(
+                fontSize: isSmallRoom ? 8.5 : 9.8,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.deepBurgundy,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              setState(() {
+                _hiddenRoomIds.add(room.id);
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.deepBurgundy.withValues(alpha: 0.12),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 9.5,
+                color: AppTheme.deepBurgundy,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1036,38 +1325,38 @@ class _FloorPlanCanvasPainter extends CustomPainter {
 
     // Paints
     final floorPaint = Paint()
-      ..color = const Color(0xFF440916) // Rich architectural burgundy room fill
+      ..color = const Color(0xFFEFE8E1) // Warm soft ivory room floor
       ..style = PaintingStyle.fill;
 
     final wallShadowPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.50)
+      ..color = const Color(0xFF4A0A18).withValues(alpha: 0.15)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.0
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
     final wallPaint = Paint()
-      ..color = const Color(0xFFFAF3EC) // Crisp 3D extruded white/champagne walls
+      ..color = const Color(0xFF4A0A18) // Crisp 3D extruded deep burgundy walls
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
     final brickUnselectedPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.28)
+      ..color = const Color(0xFFE2D9D0).withValues(alpha: 0.70)
       ..style = PaintingStyle.fill;
 
     final brickBorderPaint = Paint()
-      ..color = const Color(0xFFF5EBE1).withValues(alpha: 0.18)
+      ..color = const Color(0xFF4A0A18).withValues(alpha: 0.18)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8;
 
     final brickGiftedPaint = Paint()
-      ..color = const Color(0xFFF5EBE1) // Glowing warm champagne cream
+      ..color = const Color(0xFF8B122E) // Glowing rich velvet crimson gifted brick
       ..style = PaintingStyle.fill;
 
     final heartPaint = Paint()
-      ..color = const Color(0xFF4A0A18) // Velvet wine heart
+      ..color = const Color(0xFFFAF4EE) // Ivory heart
       ..style = PaintingStyle.fill;
 
     // 1. Draw Room Floors and Interactive Bricks
@@ -1080,44 +1369,14 @@ class _FloorPlanCanvasPainter extends CustomPainter {
       // Selected Room Highlight Glow
       if (room.id == selectedRoomId) {
         final highlightPaint = Paint()
-          ..color = const Color(0xFFF5EBE1).withValues(alpha: 0.35)
+          ..color = const Color(0xFF8B122E).withValues(alpha: 0.45)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.8;
         canvas.drawRRect(
             RRect.fromRectAndRadius(roomRect.inflate(2), const Radius.circular(9)), highlightPaint);
       }
 
-      // Draw Room Name at the center of the room (underneath the bricks)
-      final fontSize = (roomRect.width < 95 || roomRect.height < 90) ? 8.0 : 9.5;
-      final textPainter = TextPainter(
-        text: TextSpan(
-          text: room.name.toUpperCase(),
-          style: GoogleFonts.outfit(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            color: const Color(0xFFF5EBE1).withValues(alpha: 0.48),
-            shadows: [
-              Shadow(
-                color: Colors.black.withValues(alpha: 0.40),
-                blurRadius: 3,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-        maxLines: 2,
-      );
-      textPainter.layout(maxWidth: roomRect.width - 8);
-      final textOffset = Offset(
-        roomRect.left + (roomRect.width - textPainter.width) / 2,
-        roomRect.top + (roomRect.height - textPainter.height) / 2,
-      );
-      textPainter.paint(canvas, textOffset);
-
-      // Draw Bricks Grid inside Room (laid out on top of the room floor and label)
+      // Draw Bricks Grid inside Room
       final brickWidth = roomRect.width / room.cols;
       final brickHeight = roomRect.height / room.rows;
       const padding = 1.2;
@@ -1212,6 +1471,33 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
   @override
   bool get wantKeepAlive => true;
 
+  static const List<Json> _defaultFlats = [
+    {
+      'id': '674000000000000000000001',
+      'name': 'Prestige High Fields (Tower B - 1402)',
+      'flatType': '3 BHK Luxury',
+      'location': 'Financial District, Hyderabad',
+      'totalSft': 1250,
+      'pricePerSftPaise': 450000,
+    },
+    {
+      'id': '674000000000000000000002',
+      'name': 'My Home Bhooja (Block C - 804)',
+      'flatType': '2.5 BHK Premium',
+      'location': 'HITEC City, Madhapur',
+      'totalSft': 1050,
+      'pricePerSftPaise': 520000,
+    },
+    {
+      'id': '674000000000000000000003',
+      'name': 'Aparna Sarovar Zenith (Tower 4 - 501)',
+      'flatType': '2 BHK Modern',
+      'location': 'Nallagandla, Gachibowli',
+      'totalSft': 950,
+      'pricePerSftPaise': 420000,
+    },
+  ];
+
   final _bride = TextEditingController();
   final _groom = TextEditingController();
   final _story = TextEditingController();
@@ -1224,7 +1510,7 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
   final _maps = TextEditingController();
   DateTime? _when;
   String? _flatId;
-  List<Json> _flats = const [];
+  List<Json> _flats = _defaultFlats;
   bool _busy = false;
   String? _error;
 
@@ -1232,15 +1518,27 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
   void initState() {
     super.initState();
     _mobile = TextEditingController(text: widget.user.phone);
+    _flats = _defaultFlats;
+    _flatId = _defaultFlats.first['id'] as String;
     _loadFlats();
   }
 
   Future<void> _loadFlats() async {
     try {
       final rows = await ref.read(repositoryProvider).flats();
-      if (mounted) setState(() => _flats = rows);
-    } catch (e) {
-      if (mounted) setState(() => _error = errorText(e));
+      if (mounted) {
+        setState(() {
+          _flats = rows.isNotEmpty ? rows : _defaultFlats;
+          _flatId ??= _flats.first['id'] as String;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _flats = _defaultFlats;
+          _flatId ??= _defaultFlats.first['id'] as String;
+        });
+      }
     }
   }
 
@@ -1260,8 +1558,12 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
       setState(() => _error = 'Please enter both bride and groom names.');
       return;
     }
-    if (when == null || flatId == null) {
-      setState(() => _error = 'Please select a wedding date and a flat.');
+    if (when == null) {
+      setState(() => _error = 'Please select a wedding ceremony date and time.');
+      return;
+    }
+    if (flatId == null) {
+      setState(() => _error = 'Please select a future home flat for your registry.');
       return;
     }
 
@@ -1302,21 +1604,21 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
   InputDecoration _inputDeco(String label, {IconData? icon}) {
     return InputDecoration(
       labelText: label,
-      labelStyle: GoogleFonts.outfit(color: AppTheme.lightGold.withValues(alpha: 0.85), fontSize: 14),
-      prefixIcon: icon != null ? Icon(icon, color: AppTheme.lightGold.withValues(alpha: 0.70), size: 18) : null,
+      labelStyle: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 14),
+      prefixIcon: icon != null ? Icon(icon, color: AppTheme.deepBurgundy.withValues(alpha: 0.60), size: 18) : null,
       filled: true,
-      fillColor: Colors.black.withValues(alpha: 0.22),
+      fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppTheme.lightGold.withValues(alpha: 0.28)),
+        borderSide: BorderSide(color: AppTheme.deepBurgundy.withValues(alpha: 0.20)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppTheme.lightGold.withValues(alpha: 0.28)),
+        borderSide: BorderSide(color: AppTheme.deepBurgundy.withValues(alpha: 0.20)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppTheme.lightGold, width: 1.5),
+        borderSide: const BorderSide(color: AppTheme.deepBurgundy, width: 1.2),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
@@ -1327,264 +1629,288 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
     super.build(context);
 
     return RefreshIndicator(
-      color: AppTheme.lightGold,
-      backgroundColor: const Color(0xFF4A0A18),
+      color: AppTheme.deepBurgundy,
+      backgroundColor: AppTheme.champagneCream,
       onRefresh: _loadFlats,
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         children: [
           const _BrandHeader(),
-          const SizedBox(height: 16),
-          // Header
-          Text(
-            'Register Marriage',
-            style: GoogleFonts.cinzel(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.lightGold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Create your celebration microsite & select a future home flat.',
-            style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.72), fontSize: 13),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
 
-          // Couple Details Card
-          ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Container(
-                padding: const EdgeInsets.all(18),
+          // Refined Page Header
+          Row(
+            children: [
+              Container(
+                width: 3.5,
+                height: 15,
                 decoration: BoxDecoration(
-                  color: AppTheme.palePine.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.25)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Couple Details',
-                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.lightGold),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _bride,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Bride Name', icon: Icons.person_outline_rounded),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _groom,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Groom Name', icon: Icons.person_outline_rounded),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _story,
-                      maxLines: 3,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Your Story / Welcome Note', icon: Icons.favorite_border_rounded),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _city,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('City', icon: Icons.location_city_rounded),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _mobileController,
-                      keyboardType: TextInputType.phone,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Contact Mobile for Admin', icon: Icons.phone_outlined),
-                    ),
-                  ],
+                  color: AppTheme.deepBurgundy,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
+              const SizedBox(width: 8),
+              Text(
+                'Register Marriage',
+                style: GoogleFonts.cinzel(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.deepBurgundy,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Padding(
+            padding: const EdgeInsets.only(left: 11.5),
+            child: Text(
+              'Create your celebration microsite & select a future home flat.',
+              style: GoogleFonts.outfit(
+                color: AppTheme.deepBurgundy.withValues(alpha: 0.65),
+                fontSize: 11.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Couple Details Card
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppTheme.palePine, // Warm luxury ivory card
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Couple Details',
+                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _bride,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Bride Name', icon: Icons.person_outline_rounded),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _groom,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Groom Name', icon: Icons.person_outline_rounded),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _story,
+                  maxLines: 3,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Your Story / Welcome Note', icon: Icons.favorite_border_rounded),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _city,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('City', icon: Icons.location_city_rounded),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _mobileController,
+                  keyboardType: TextInputType.phone,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Contact Mobile for Admin', icon: Icons.phone_outlined),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
 
           // Ceremony Details Card
-          ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppTheme.palePine.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.25)),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppTheme.palePine, // Warm luxury ivory card
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ceremony Information',
-                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.lightGold),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _title,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Ceremony Title', icon: Icons.celebration_outlined),
-                    ),
-                    const SizedBox(height: 12),
-                    // Date & Time Picker
-                    InkWell(
-                      onTap: () async {
-                        final now = DateTime.now();
-                        final day = await showDatePicker(
-                          context: context,
-                          firstDate: now,
-                          lastDate: now.add(const Duration(days: 900)),
-                          initialDate: _when ?? now.add(const Duration(days: 30)),
-                        );
-                        if (day == null || !context.mounted) return;
-                        final time = await showTimePicker(
-                          context: context,
-                          initialTime: const TimeOfDay(hour: 11, minute: 0),
-                        );
-                        if (time == null) return;
-                        setState(() => _when = DateTime(day.year, day.month, day.day, time.hour, time.minute));
-                      },
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ceremony Information',
+                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _title,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Ceremony Title', icon: Icons.celebration_outlined),
+                ),
+                const SizedBox(height: 12),
+                // Date & Time Picker
+                InkWell(
+                  onTap: () async {
+                    final now = DateTime.now();
+                    final day = await showDatePicker(
+                      context: context,
+                      firstDate: now,
+                      lastDate: now.add(const Duration(days: 900)),
+                      initialDate: _when ?? now.add(const Duration(days: 30)),
+                    );
+                    if (day == null || !context.mounted) return;
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: const TimeOfDay(hour: 11, minute: 0),
+                    );
+                    if (time == null) return;
+                    setState(() => _when = DateTime(day.year, day.month, day.day, time.hour, time.minute));
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.28)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.event_available_rounded, color: AppTheme.lightGold, size: 20),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                _when == null ? 'Select Ceremony Date & Time' : Formatters.dateTime(_when!),
-                                style: GoogleFonts.outfit(
-                                  color: _when == null ? AppTheme.palePine.withValues(alpha: 0.60) : AppTheme.palePine,
-                                  fontSize: 14,
-                                ),
-                              ),
+                      border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.20)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.event_available_rounded, color: AppTheme.deepBurgundy, size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            _when == null ? 'Select Ceremony Date & Time' : Formatters.dateTime(_when!),
+                            style: GoogleFonts.outfit(
+                              color: _when == null ? AppTheme.deepBurgundy.withValues(alpha: 0.60) : AppTheme.deepBurgundy,
+                              fontSize: 14,
                             ),
-                            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.lightGold),
-                          ],
+                          ),
                         ),
-                      ),
+                        const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.deepBurgundy),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _venue,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Venue Name', icon: Icons.apartment_rounded),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _address,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Venue Address', icon: Icons.place_outlined),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _maps,
-                      style: GoogleFonts.outfit(color: AppTheme.palePine),
-                      decoration: _inputDeco('Google Maps Link', icon: Icons.map_outlined),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _venue,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Venue Name', icon: Icons.apartment_rounded),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _address,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Venue Address', icon: Icons.place_outlined),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _maps,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+                  decoration: _inputDeco('Google Maps Link', icon: Icons.map_outlined),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
 
           // Flat Selection Card
-          ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppTheme.palePine.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.25)),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppTheme.palePine, // Warm luxury ivory card
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Choose a Future Home Flat',
-                          style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.lightGold),
-                        ),
-                        if (_flats.isNotEmpty)
-                          Text(
-                            '${_flats.length} available',
-                            style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.lightGold.withValues(alpha: 0.70)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
                     Text(
-                      'The flat will be reserved in the Gift-a-Square-Foot registry once approved.',
-                      style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.70), fontSize: 12),
+                      'Choose a Future Home Flat',
+                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
                     ),
-                    const SizedBox(height: 12),
-                    if (_flats.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(
-                          'No flats listed yet. Please contact support.',
-                          style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.70)),
-                        ),
-                      )
-                    else
-                      ..._flats.map((flat) {
-                        final id = flat['id'] as String;
-                        final selected = _flatId == id;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          decoration: BoxDecoration(
-                            color: selected ? AppTheme.lightGold.withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: selected ? AppTheme.lightGold : AppTheme.lightGold.withValues(alpha: 0.20),
-                              width: selected ? 1.4 : 1.0,
-                            ),
-                          ),
-                          child: ListTile(
-                            dense: true,
-                            onTap: () => setState(() => _flatId = id),
-                            leading: Icon(
-                              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                              color: selected ? AppTheme.lightGold : AppTheme.palePine.withValues(alpha: 0.50),
-                            ),
-                            title: Text(
-                              flat['name'] as String? ?? 'Flat',
-                              style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold,
-                                color: selected ? AppTheme.lightGold : AppTheme.palePine,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${flat['flatType']} • ${flat['location']} • ${flat['totalSft']} sq.ft.\n${Formatters.inr((flat['pricePerSftPaise'] as num?)?.toInt() ?? 0)} / sq.ft.',
-                              style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.70), fontSize: 11),
-                            ),
-                          ),
-                        );
-                      }),
+                    if (_flats.isNotEmpty)
+                      Text(
+                        '${_flats.length} available',
+                        style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.deepBurgundy.withValues(alpha: 0.70)),
+                      ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 6),
+                Text(
+                  'The flat will be reserved in the Gift-a-Square-Foot registry once approved.',
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                if (_flats.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'No flats listed yet. Please contact support.',
+                      style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70)),
+                    ),
+                  )
+                else
+                  ..._flats.map((flat) {
+                    final id = flat['id'] as String;
+                    final selected = _flatId == id;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        color: selected ? AppTheme.deepBurgundy.withValues(alpha: 0.08) : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected ? AppTheme.deepBurgundy : AppTheme.deepBurgundy.withValues(alpha: 0.20),
+                          width: selected ? 1.4 : 1.0,
+                        ),
+                      ),
+                      child: ListTile(
+                        dense: true,
+                        onTap: () => setState(() => _flatId = id),
+                        leading: Icon(
+                          selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                          color: selected ? AppTheme.deepBurgundy : AppTheme.deepBurgundy.withValues(alpha: 0.50),
+                        ),
+                        title: Text(
+                          flat['name'] as String? ?? 'Flat',
+                          style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.deepBurgundy,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${flat['flatType']} • ${flat['location']} • ${flat['totalSft']} sq.ft.\n${Formatters.inr((flat['pricePerSftPaise'] as num?)?.toInt() ?? 0)} / sq.ft.',
+                          style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 11),
+                        ),
+                      ),
+                    );
+                  }),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -1596,18 +1922,18 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.25),
+                  color: const Color(0xFFFDE8E8),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.red.withValues(alpha: 0.50)),
+                  border: Border.all(color: const Color(0xFFE02424).withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, color: Color(0xFFFF8A80), size: 18),
+                    const Icon(Icons.error_outline, color: Color(0xFF9B1C1C), size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _error!,
-                        style: GoogleFonts.outfit(color: const Color(0xFFFF8A80), fontSize: 13),
+                        style: GoogleFonts.outfit(color: const Color(0xFF9B1C1C), fontSize: 13, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ],
@@ -1619,16 +1945,12 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
           Container(
             height: 52,
             decoration: BoxDecoration(
+              color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF8B1538), Color(0xFF5A081A)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.55), width: 1.2),
+              border: Border.all(color: AppTheme.deepBurgundy, width: 1.4),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.30),
+                  color: AppTheme.deepBurgundy.withValues(alpha: 0.12),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -1645,11 +1967,11 @@ class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
                   ? const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.lightGold),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.deepBurgundy),
                     )
                   : Text(
                       'Submit for Approval',
-                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.lightGold),
+                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
                     ),
             ),
           ),
@@ -1685,64 +2007,86 @@ class _InvitationsTabState extends ConsumerState<_InvitationsTab> with Automatic
     final weddings = widget.session.weddings;
 
     return RefreshIndicator(
-      color: AppTheme.lightGold,
-      backgroundColor: const Color(0xFF4A0A18),
+      color: AppTheme.deepBurgundy,
+      backgroundColor: AppTheme.champagneCream,
       onRefresh: () => ref.read(authProvider.notifier).reload(),
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         children: [
           const _BrandHeader(),
-          const SizedBox(height: 16),
-          // Header
-          Text(
-            'Invitations & Celebrations',
-            style: GoogleFonts.cinzel(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.lightGold,
+          const SizedBox(height: 12),
+
+          // Refined Page Header
+          Row(
+            children: [
+              Container(
+                width: 3.5,
+                height: 15,
+                decoration: BoxDecoration(
+                  color: AppTheme.deepBurgundy,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Invitations & Celebrations',
+                style: GoogleFonts.cinzel(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.deepBurgundy,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Padding(
+            padding: const EdgeInsets.only(left: 11.5),
+            child: Text(
+              'Weddings you are invited to or participating in',
+              style: GoogleFonts.outfit(
+                color: AppTheme.deepBurgundy.withValues(alpha: 0.65),
+                fontSize: 11.5,
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Weddings you are invited to or participating in',
-            style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.72), fontSize: 13),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           if (weddings.isEmpty)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
-                  decoration: BoxDecoration(
-                    color: AppTheme.palePine.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.22), width: 1.0),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
+              decoration: BoxDecoration(
+                color: AppTheme.palePine,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
                   ),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.mail_outline_rounded, color: AppTheme.lightGold, size: 48),
-                      const SizedBox(height: 14),
-                      Text(
-                        'No invitations yet',
-                        style: GoogleFonts.playfairDisplay(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.palePine),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Celebrations will appear here once the couple adds ${user.phone} to their guest list.',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.72), fontSize: 13, height: 1.4),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Pull down to refresh anytime.',
-                        style: GoogleFonts.outfit(color: AppTheme.lightGold, fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ],
+                ],
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.mail_outline_rounded, color: AppTheme.deepBurgundy, size: 48),
+                  const SizedBox(height: 14),
+                  Text(
+                    'No invitations yet',
+                    style: GoogleFonts.playfairDisplay(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Celebrations will appear here once the couple adds ${user.phone} to their guest list.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.72), fontSize: 13, height: 1.4),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Pull down to refresh anytime.',
+                    style: GoogleFonts.outfit(color: AppTheme.deepBurgundy, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
             )
           else
@@ -1783,6 +2127,58 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> with AutomaticKeepAliv
     return parts[0][0].toUpperCase();
   }
 
+  void _showSignOutDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF4A0A18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppTheme.lightGold.withValues(alpha: 0.35)),
+        ),
+        title: Text('Sign out', style: GoogleFonts.cinzel(color: AppTheme.lightGold, fontWeight: FontWeight.bold)),
+        content: Text('Are you sure you want to sign out?', style: GoogleFonts.outfit(color: AppTheme.palePine)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.70))),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              ref.read(authProvider.notifier).signOut();
+            },
+            child: Text('Sign out', style: GoogleFonts.outfit(color: const Color(0xFFFF8A80), fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAboutDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF4A0A18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppTheme.lightGold.withValues(alpha: 0.35)),
+        ),
+        title: Text('Plot Their Future', style: GoogleFonts.cinzel(color: AppTheme.lightGold, fontWeight: FontWeight.bold)),
+        content: Text(
+          'Skip boxed gifts, gift a square foot!\nPrivate wedding microsites with RSVPs, WhatsApp invitations, and an escrow-backed home registry.',
+          style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.85), height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('OK', style: GoogleFonts.outfit(color: AppTheme.lightGold, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -1792,197 +2188,174 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> with AutomaticKeepAliv
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       children: [
         const _BrandHeader(),
-        const SizedBox(height: 16),
-        // Title
-        Text(
-          'Profile',
-          style: GoogleFonts.cinzel(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.lightGold,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
 
-        // User Profile Card
-        ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppTheme.palePine.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.28)),
+        // 1. Minimized, Modern & Minimal Profile Card (with integrated Logout, no verified badge)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppTheme.palePine, // Warm luxury ivory card
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-              child: Column(
-                children: [
-                  // Avatar
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF8B1538), Color(0xFF4A0A18)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      border: Border.all(color: AppTheme.lightGold, width: 2.0),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+            ],
+          ),
+          child: Row(
+            children: [
+              // Compact Avatar
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF8B1538), Color(0xFF4A0A18)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.35), width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.deepBurgundy.withValues(alpha: 0.15),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
                     ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _initials,
-                      style: GoogleFonts.cinzel(
-                        fontSize: 28,
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _initials,
+                  style: GoogleFonts.cinzel(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.palePine,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+
+              // Name & Phone
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      user.name ?? 'Guest User',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.playfairDisplay(
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.lightGold,
+                        color: AppTheme.deepBurgundy,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Name
-                  Text(
-                    user.name ?? 'Guest User',
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.palePine,
+                    const SizedBox(height: 2),
+                    Text(
+                      user.phone,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        color: AppTheme.deepBurgundy.withValues(alpha: 0.70),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
+                  ],
+                ),
+              ),
 
-                  // Phone
-                  Text(
-                    user.phone,
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      color: AppTheme.palePine.withValues(alpha: 0.70),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Verified Status Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              // Logout Button inside Profile Card
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _showSignOutDialog(context),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppTheme.lightGold.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.40)),
+                      color: const Color(0xFFD32F2F).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFD32F2F).withValues(alpha: 0.35),
+                        width: 1.0,
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.check_circle_rounded, size: 14, color: AppTheme.lightGold),
-                        const SizedBox(width: 6),
+                        const Icon(Icons.logout_rounded, color: Color(0xFFD32F2F), size: 14),
+                        const SizedBox(width: 4),
                         Text(
-                          'Verified Member',
+                          'Logout',
                           style: GoogleFonts.outfit(
+                            color: const Color(0xFFD32F2F),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.lightGold,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
-        // Action Menu Items
-        _ProfileMenuTile(
-          icon: Icons.lightbulb_outline_rounded,
-          title: 'Why gift a square foot',
-          subtitle: 'Learn about registry, escrow & symbolic gifting',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WhyGiftSqFtScreen())),
-        ),
-        const SizedBox(height: 10),
-
-        _ProfileMenuTile(
-          icon: Icons.security_rounded,
-          title: 'Escrow, tax & privacy FAQ',
-          subtitle: 'Bank-grade safety, donor privacy & legal structure',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SecurityFaqScreen())),
-        ),
-        const SizedBox(height: 10),
-
-        _ProfileMenuTile(
-          icon: Icons.info_outline_rounded,
-          title: 'About Plot Their Future',
-          subtitle: 'v1.0.0 • The wedding gift that becomes their forever',
-          onTap: () {
-            showDialog<void>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                backgroundColor: const Color(0xFF4A0A18),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(color: AppTheme.lightGold.withValues(alpha: 0.35)),
-                ),
-                title: Text('Plot Their Future', style: GoogleFonts.cinzel(color: AppTheme.lightGold, fontWeight: FontWeight.bold)),
-                content: Text(
-                  'Skip boxed gifts, gift a square foot!\nPrivate wedding microsites with RSVPs, WhatsApp invitations, and an escrow-backed home registry.',
-                  style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.85), height: 1.4),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text('OK', style: GoogleFonts.outfit(color: AppTheme.lightGold, fontWeight: FontWeight.bold)),
-                  ),
-                ],
+        // 2. Single Unified Menu Card (All 3 items combined in one card)
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.palePine, // Warm luxury ivory card
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-
-        // Sign Out Tile
-        _ProfileMenuTile(
-          icon: Icons.logout_rounded,
-          iconColor: const Color(0xFFFF8A80),
-          title: 'Sign out',
-          titleColor: const Color(0xFFFF8A80),
-          subtitle: 'Sign out from this device',
-          onTap: () {
-            showDialog<void>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                backgroundColor: const Color(0xFF4A0A18),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(color: AppTheme.lightGold.withValues(alpha: 0.35)),
-                ),
-                title: Text('Sign out', style: GoogleFonts.cinzel(color: AppTheme.lightGold, fontWeight: FontWeight.bold)),
-                content: Text('Are you sure you want to sign out?', style: GoogleFonts.outfit(color: AppTheme.palePine)),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text('Cancel', style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.70))),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      ref.read(authProvider.notifier).signOut();
-                    },
-                    child: Text('Sign out', style: GoogleFonts.outfit(color: const Color(0xFFFF8A80), fontWeight: FontWeight.bold)),
-                  ),
-                ],
+            ],
+          ),
+          child: Column(
+            children: [
+              _ProfileMenuItem(
+                icon: Icons.lightbulb_outline_rounded,
+                title: 'Why gift a square foot',
+                subtitle: 'Learn about registry, escrow & symbolic gifting',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WhyGiftSqFtScreen())),
               ),
-            );
-          },
+              Divider(
+                height: 1,
+                thickness: 0.8,
+                color: AppTheme.deepBurgundy.withValues(alpha: 0.10),
+                indent: 56,
+                endIndent: 16,
+              ),
+              _ProfileMenuItem(
+                icon: Icons.security_rounded,
+                title: 'Escrow, tax & privacy FAQ',
+                subtitle: 'Bank-grade safety, donor privacy & legal structure',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SecurityFaqScreen())),
+              ),
+              Divider(
+                height: 1,
+                thickness: 0.8,
+                color: AppTheme.deepBurgundy.withValues(alpha: 0.10),
+                indent: 56,
+                endIndent: 16,
+              ),
+              _ProfileMenuItem(
+                icon: Icons.info_outline_rounded,
+                title: 'About Plot Their Future',
+                subtitle: 'v1.0.0 • The wedding gift that becomes their forever',
+                onTap: () => _showAboutDialog(context),
+              ),
+            ],
+          ),
         ),
 
         // Space for floating glass navbar
@@ -1993,70 +2366,53 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> with AutomaticKeepAliv
 }
 
 // ---------------------------------------------------------------------------
-// PROFILE MENU TILE
+// PROFILE MENU ITEM (Row inside unified menu card)
 // ---------------------------------------------------------------------------
-class _ProfileMenuTile extends StatelessWidget {
+class _ProfileMenuItem extends StatelessWidget {
   final IconData icon;
-  final Color? iconColor;
   final String title;
-  final Color? titleColor;
   final String subtitle;
   final VoidCallback onTap;
 
-  const _ProfileMenuTile({
+  const _ProfileMenuItem({
     required this.icon,
-    this.iconColor,
     required this.title,
-    this.titleColor,
     required this.subtitle,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppTheme.palePine.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.20)),
-          ),
-          child: ListTile(
-            onTap: onTap,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: (iconColor ?? AppTheme.lightGold).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor ?? AppTheme.lightGold, size: 20),
-            ),
-            title: Text(
-              title,
-              style: GoogleFonts.outfit(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: titleColor ?? AppTheme.palePine,
-              ),
-            ),
-            subtitle: Text(
-              subtitle,
-              style: GoogleFonts.outfit(
-                fontSize: 12,
-                color: AppTheme.palePine.withValues(alpha: 0.65),
-              ),
-            ),
-            trailing: Icon(
-              Icons.chevron_right_rounded,
-              color: AppTheme.lightGold.withValues(alpha: 0.50),
-              size: 20,
-            ),
-          ),
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
         ),
+        child: Icon(icon, color: AppTheme.deepBurgundy, size: 20),
+      ),
+      title: Text(
+        title,
+        style: GoogleFonts.outfit(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: AppTheme.deepBurgundy,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: GoogleFonts.outfit(
+          fontSize: 12,
+          color: AppTheme.deepBurgundy.withValues(alpha: 0.65),
+        ),
+      ),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        color: AppTheme.deepBurgundy.withValues(alpha: 0.40),
+        size: 20,
       ),
     );
   }
@@ -2076,79 +2432,81 @@ class _WeddingCard extends StatelessWidget {
     final cover = wedding.coverPhotoUrl;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppTheme.palePine.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppTheme.lightGold.withValues(alpha: 0.22), width: 1.0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.palePine, // Warm luxury ivory card
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
             ),
-            child: InkWell(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WeddingScreen(slug: wedding.slug))),
-              borderRadius: BorderRadius.circular(22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                    child: SizedBox(
-                      height: 150,
-                      child: cover != null
-                          ? Image.network(
-                              cover,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Image.asset('assets/images/wedding_couple.png', fit: BoxFit.cover),
-                            )
-                          : Image.asset('assets/images/wedding_couple.png', fit: BoxFit.cover),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                wedding.couple,
-                                style: GoogleFonts.playfairDisplay(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.lightGold),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                wedding.weddingDate != null ? Formatters.dateLong(wedding.weddingDate!) : 'Date to be announced',
-                                style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.75), fontSize: 13),
-                              ),
-                              if (wedding.approvalStatus != null && wedding.approvalStatus != 'APPROVED') ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  wedding.approvalStatus!.replaceAll('_', ' '),
-                                  style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.lightGold, fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppTheme.lightGold,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            _roleLabels[wedding.role] ?? wedding.role,
-                            style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          ],
+        ),
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WeddingScreen(slug: wedding.slug))),
+          borderRadius: BorderRadius.circular(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                child: SizedBox(
+                  height: 150,
+                  child: cover != null
+                      ? Image.network(
+                          cover,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Image.asset('assets/images/wedding_couple.png', fit: BoxFit.cover),
+                        )
+                      : Image.asset('assets/images/wedding_couple.png', fit: BoxFit.cover),
+                ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            wedding.couple,
+                            style: GoogleFonts.playfairDisplay(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            wedding.weddingDate != null ? Formatters.dateLong(wedding.weddingDate!) : 'Date to be announced',
+                            style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 13),
+                          ),
+                          if (wedding.approvalStatus != null && wedding.approvalStatus != 'APPROVED') ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              wedding.approvalStatus!.replaceAll('_', ' '),
+                              style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.deepBurgundy, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.28)),
+                      ),
+                      child: Text(
+                        _roleLabels[wedding.role] ?? wedding.role,
+                        style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

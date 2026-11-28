@@ -98,16 +98,16 @@ class _GlassNavBarState extends State<GlassNavBar> {
             borderRadius: BorderRadius.circular(40),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.38),
+                color: const Color(0xFF2B050E).withValues(alpha: 0.35),
                 blurRadius: 24,
                 spreadRadius: 1,
                 offset: const Offset(0, 8),
               ),
               BoxShadow(
-                color: Colors.white.withValues(alpha: 0.08),
-                blurRadius: 1,
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 6,
                 spreadRadius: 0,
-                offset: const Offset(0, 1),
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -120,15 +120,15 @@ class _GlassNavBarState extends State<GlassNavBar> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(40),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.22),
+                    color: const Color(0xFFF5EBE1).withValues(alpha: 0.35),
                     width: 1.2,
                   ),
-                  gradient: LinearGradient(
+                  gradient: const LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.white.withValues(alpha: 0.18),
-                      const Color(0xFF22050C).withValues(alpha: 0.42),
+                      Color(0xFF5A0D1E),
+                      Color(0xFF2B050E),
                     ],
                   ),
                 ),
@@ -192,14 +192,14 @@ class _GlassNavBarState extends State<GlassNavBar> {
                             child: Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(28),
-                                color: Colors.white.withValues(alpha: 0.22),
+                                color: Colors.white.withValues(alpha: 0.18),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.26),
+                                  color: const Color(0xFFF5EBE1).withValues(alpha: 0.35),
                                   width: 1.1,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.white.withValues(alpha: 0.08),
+                                    color: Colors.white.withValues(alpha: 0.10),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -223,8 +223,8 @@ class _GlassNavBarState extends State<GlassNavBar> {
                                       isSelected ? item.activeIcon : item.inactiveIcon,
                                       size: isSelected ? 26 : 24,
                                       color: isSelected
-                                          ? Colors.white
-                                          : Colors.white.withValues(alpha: 0.60),
+                                          ? const Color(0xFFF5EBE1)
+                                          : const Color(0xFFF5EBE1).withValues(alpha: 0.60),
                                     ),
                                   ),
                                 ),
