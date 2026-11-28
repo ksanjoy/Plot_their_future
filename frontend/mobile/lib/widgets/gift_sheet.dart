@@ -103,11 +103,24 @@ class _GiftFormState extends ConsumerState<_GiftForm> {
       ref.invalidate(registryProvider(widget.site.wedding.slug));
       ref.invalidate(myGiftsProvider(widget.site.wedding.slug));
       if (!mounted) return;
+      final container = ProviderScope.containerOf(context);
+      final rootCtx = Navigator.of(context).context;
       Navigator.of(context).pop();
       final url = c.links.checkoutUrl;
-      if (url != null) {
-        showSnack(context, 'Square feet reserved. Complete the payment in your browser.');
-        await openLink(context, url);
+      final token = url != null ? Uri.tryParse(url)?.queryParameters['t'] : null;
+      if (token != null && token.isNotEmpty) {
+        await _showDummyPaymentGateway(
+          rootCtx,
+          container: container,
+          slug: widget.site.wedding.slug,
+          contributionId: c.id,
+          token: token,
+          amountPaise: c.amountPaise,
+          donorName: _name.text.trim(),
+        );
+      } else if (url != null) {
+        showSnack(rootCtx, 'Square feet reserved. Complete the payment in your browser.');
+        await openLink(rootCtx, url);
       }
     } catch (e) {
       setState(() => _error = errorText(e));
@@ -249,4 +262,119 @@ class _GiftFormState extends ConsumerState<_GiftForm> {
       ],
     );
   }
+}
+
+
+Future<void> _showDummyPaymentGateway(
+  BuildContext context, {
+  required ProviderContainer container,
+  required String slug,
+  required String contributionId,
+  required String token,
+  required int amountPaise,
+  required String donorName,
+}) async {
+  String method = 'UPI';
+  bool paying = false;
+  String? payErr;
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isDismissible: false,
+    backgroundColor: AppTheme.palePine,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setModalState) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Dummy Payment Gateway', style: GoogleFonts.cinzel(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy)),
+            const SizedBox(height: 4),
+            Text(
+              'Test checkout for ${donorName.isEmpty ? 'Guest' : donorName}',
+              style: GoogleFonts.outfit(fontSize: 12.5, color: AppTheme.deepBurgundy.withValues(alpha: 0.72)),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.2)),
+              ),
+              child: Row(
+                children: [
+                  Text('Amount Payable', style: GoogleFonts.outfit(fontSize: 13.5, color: AppTheme.deepBurgundy)),
+                  const Spacer(),
+                  Text(Formatters.inr(amountPaise), style: GoogleFonts.cinzel(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: ['UPI', 'Card', 'NetBanking'].map((m) {
+                final active = method == m;
+                return ChoiceChip(
+                  label: Text(m, style: GoogleFonts.outfit(fontSize: 12.5, color: active ? AppTheme.palePine : AppTheme.deepBurgundy)),
+                  selected: active,
+                  selectedColor: AppTheme.deepBurgundy,
+                  backgroundColor: Colors.white,
+                  onSelected: (_) => setModalState(() => method = m),
+                );
+              }).toList(),
+            ),
+            if (payErr != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(payErr!, style: GoogleFonts.outfit(color: const Color(0xFF9B1C1C), fontSize: 12.5)),
+              ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              style: primaryButton(),
+              onPressed: paying
+                  ? null
+                  : () async {
+                      setModalState(() {
+                        paying = true;
+                        payErr = null;
+                      });
+                      try {
+                        await container.read(repositoryProvider).completeMockPayment(contributionId, token, outcome: 'success');
+                        container.invalidate(registryProvider(slug));
+                        container.invalidate(myGiftsProvider(slug));
+                        container.invalidate(donorWallProvider(slug));
+                        container.invalidate(dashboardProvider(slug));
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        if (context.mounted) showSnack(context, 'Gift payment successful! Thank you for your blessing.');
+                      } catch (e) {
+                        setModalState(() {
+                          paying = false;
+                          payErr = errorText(e);
+                        });
+                      }
+                    },
+              child: paying
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.palePine))
+                  : Text('Pay ${Formatters.inr(amountPaise)} via $method'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: paying
+                  ? null
+                  : () async {
+                      try {
+                        await container.read(repositoryProvider).completeMockPayment(contributionId, token, outcome: 'failure');
+                      } catch (_) {}
+                      if (ctx.mounted) Navigator.of(ctx).pop();
+                    },
+              child: const Text('Cancel / Simulate Failure'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

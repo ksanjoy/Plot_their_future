@@ -1,12 +1,11 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { PageLoader } from "./ui";
 
-/** Sends signed-out visitors to the OTP login and brings them back afterwards. */
-export function RequireAuth({ children, slug }: { children: ReactNode; slug?: string }) {
+function RequireAuthInner({ children, slug }: { children: ReactNode; slug?: string }) {
   const { ready, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -24,4 +23,13 @@ export function RequireAuth({ children, slug }: { children: ReactNode; slug?: st
 
   if (!ready || !user) return <PageLoader />;
   return <>{children}</>;
+}
+
+/** Sends signed-out visitors to the OTP login and brings them back afterwards. */
+export function RequireAuth({ children, slug }: { children: ReactNode; slug?: string }) {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <RequireAuthInner slug={slug}>{children}</RequireAuthInner>
+    </Suspense>
+  );
 }

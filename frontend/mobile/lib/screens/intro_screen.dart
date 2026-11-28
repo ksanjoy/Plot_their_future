@@ -94,6 +94,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   final _occupation = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -118,6 +119,28 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
     }
   }
 
+  InputDecoration _fieldDecoration({required String hint, required IconData icon, Widget? suffixIcon}) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: AppTheme.champagneCream.withValues(alpha: 0.45), width: 1),
+    );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.5), fontSize: 15),
+      prefixIcon: Icon(icon, color: AppTheme.deepBurgundy.withValues(alpha: 0.72), size: 20),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppTheme.palePine,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.deepBurgundy, width: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -140,61 +163,79 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
           ),
           SafeArea(
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [
                 Text(
                   'Name, occupation and a password. Next time you can sign in with the password or a one-time code.',
-                  style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.75)),
+                  style: GoogleFonts.outfit(color: AppTheme.palePine.withValues(alpha: 0.85), fontSize: 14, height: 1.45),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
                 TextField(
                   controller: _name,
-                  style: GoogleFonts.outfit(color: AppTheme.palePine),
-                  decoration: InputDecoration(
-                    labelText: 'Name',
-                    labelStyle: GoogleFonts.outfit(color: AppTheme.lightGold),
-                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.palePine.withValues(alpha: 0.2))),
-                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.lightGold)),
-                  ),
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  cursorColor: AppTheme.deepBurgundy,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy, fontSize: 15, fontWeight: FontWeight.w500),
+                  decoration: _fieldDecoration(hint: 'Full name', icon: Icons.person_outline_rounded),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _occupation,
-                  style: GoogleFonts.outfit(color: AppTheme.palePine),
-                  decoration: InputDecoration(
-                    labelText: 'Occupation',
-                    labelStyle: GoogleFonts.outfit(color: AppTheme.lightGold),
-                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.palePine.withValues(alpha: 0.2))),
-                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.lightGold)),
-                  ),
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  cursorColor: AppTheme.deepBurgundy,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy, fontSize: 15, fontWeight: FontWeight.w500),
+                  decoration: _fieldDecoration(hint: 'Occupation', icon: Icons.work_outline_rounded),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _password,
-                  obscureText: true,
-                  style: GoogleFonts.outfit(color: AppTheme.palePine),
-                  decoration: InputDecoration(
-                    labelText: 'Password (8+ characters)',
-                    labelStyle: GoogleFonts.outfit(color: AppTheme.lightGold),
-                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.palePine.withValues(alpha: 0.2))),
-                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.lightGold)),
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _busy ? null : _save(),
+                  cursorColor: AppTheme.deepBurgundy,
+                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy, fontSize: 15, fontWeight: FontWeight.w500),
+                  decoration: _fieldDecoration(
+                    hint: 'Password (8+ characters)',
+                    icon: Icons.lock_outline_rounded,
+                    suffixIcon: IconButton(
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: AppTheme.deepBurgundy.withValues(alpha: 0.65),
+                        size: 20,
+                      ),
+                    ),
                   ),
                 ),
                 if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(_error!, style: GoogleFonts.outfit(color: const Color(0xFFFF8A80))),
+                  Container(
+                    margin: const EdgeInsets.only(top: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3A0611).withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFF8A80).withValues(alpha: 0.5)),
+                    ),
+                    child: Text(_error!, style: GoogleFonts.outfit(color: const Color(0xFFFFB4AB), fontSize: 13)),
                   ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.royalGold,
                     foregroundColor: AppTheme.crimsonMaroon,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   onPressed: _busy ? null : _save,
-                  child: Text(_busy ? 'Saving…' : 'Continue', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
+                  child: _busy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.crimsonMaroon),
+                        )
+                      : Text('Continue', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
               ],
             ),

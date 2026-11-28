@@ -134,15 +134,54 @@ export const endpoints = {
   weddingCard: (slug: string) => api<T.WeddingCard>(`/public/weddings/${enc(slug)}`, { auth: false }),
   flats: () => api<T.FlatListing[]>("/flats"),
   registerWedding: (body: Record<string, unknown>) => api<T.Registration>("/weddings/registrations", { body }),
+  extractInvitation: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api<{
+      extracted: { brideName?: string; groomName?: string; city?: string; welcomeNote?: string; ceremonies?: string[] };
+      rawTextPreview?: string;
+    }>("/weddings/registrations/extract-invitation", { form });
+  },
+  uploadRegistrationMedia: (
+    kind: "card" | "cover" | "video" | "ceremony",
+    file: File,
+    onProgress?: (pct: number) => void,
+  ) =>
+    new Promise<{ key: string; url: string; contentType: string; size: number; originalName: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${BASE}/media/upload/${kind}`);
+      const access = tokens.access;
+      if (access) xhr.setRequestHeader("Authorization", `Bearer ${access}`);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(JSON.parse(xhr.responseText));
+        } else {
+          try {
+            const err = JSON.parse(xhr.responseText);
+            reject(new ApiError(xhr.status, err?.message ?? "Upload failed", err?.code, err));
+          } catch {
+            reject(new ApiError(xhr.status, "Upload failed"));
+          }
+        }
+      };
+      xhr.onerror = () => reject(new ApiError(0, "Network error during upload"));
+      const form = new FormData();
+      form.append("file", file);
+      xhr.send(form);
+    }),
   notifications: () => api<T.Inbox>("/notifications"),
   registerDevice: (token: string, platform: "web") => api<{ ok: boolean }>("/notifications/devices", { body: { token, platform } }),
   readNotifications: () => api<void>("/notifications/read", { method: "POST" }),
   fileComplaint: (body: { subject: string; message: string }) => api<{ id: string }>("/complaints", { body }),
   adminFlats: () => api<T.FlatListing[]>("/admin/flats"),
   createFlat: (body: Record<string, unknown>) => api<T.FlatListing>("/admin/flats", { body }),
+  updateFlat: (id: string, body: Record<string, unknown>) => api<T.FlatListing>(`/admin/flats/${id}`, { method: "PATCH", body }),
   archiveFlat: (id: string) => api<T.FlatListing>(`/admin/flats/${id}/archive`, { method: "POST" }),
   approvals: () => api<T.Registration[]>("/admin/approvals"),
-  decideApproval: (id: string, body: { decision: string; reason?: string }) => api<T.Registration>(`/admin/approvals/${id}/decision`, { body }),
+  decideApproval: (id: string, body: { decision: string; reason?: string; flatId?: string }) => api<T.Registration>(`/admin/approvals/${id}/decision`, { body }),
   adminUsers: (q?: string) => api<T.DirectoryUser[]>(`/admin/users${q ? `?q=${enc(q)}` : ""}`),
   blockUser: (id: string, reason: string) => api<unknown>(`/admin/users/${id}/block`, { body: { reason } }),
   unblockUser: (id: string) => api<unknown>(`/admin/users/${id}/unblock`, { method: "POST" }),

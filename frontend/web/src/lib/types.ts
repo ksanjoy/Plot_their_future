@@ -583,6 +583,7 @@ export interface FlatArea {
   key: string;
   name: string;
   sft: number;
+  icon?: string | null;
   description: string | null;
 }
 
@@ -591,6 +592,9 @@ export interface FlatListing {
   name: string;
   projectName: string | null;
   location: string;
+  locationLat?: number | null;
+  locationLng?: number | null;
+  locationMapsUrl?: string | null;
   description: string | null;
   flatType: string;
   totalSft: number;
@@ -614,12 +618,31 @@ export interface Registration {
   city: string | null;
   weddingDate: string | null;
   contactMobile: string | null;
+  coverPhotoUrl?: string | null;
+  videoInviteUrl?: string | null;
+  cardImageUrl?: string | null;
   approvalStatus: string;
   approvalNote: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   kycStatus: string;
   registrant: { id: string; name: string | null; phone: string } | null;
   flat: { id: string; name: string; location: string; flatType: string; status: string; totalSft: number; pricePerSftPaise: number } | null;
-  ceremonies: { id: string; title: string; startsAt: string; venueName: string; venueAddress: string | null; venueMapsUrl: string | null }[];
+  ceremonies: {
+    id: string;
+    title: string;
+    description?: string | null;
+    startsAt: string;
+    endsAt?: string | null;
+    venueName: string;
+    venueAddress: string | null;
+    venueMapsUrl: string | null;
+    venueLat?: number | null;
+    venueLng?: number | null;
+    dressCode?: string | null;
+    coverImageUrl?: string | null;
+    images?: string[];
+  }[];
 }
 
 export interface Inbox {

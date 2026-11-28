@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import 'api_client.dart';
 import 'models.dart';
 
@@ -23,8 +25,45 @@ class Repository {
 
   Future<List<Json>> flats() async => (await api.get<List<dynamic>>('/flats')).map((e) => e as Json).toList();
 
-  Future<void> registerWedding(Json body) async {
-    await api.post<dynamic>('/weddings/registrations', data: body);
+  Future<Json> registerWedding(Json body) async {
+    return await api.post<Json>('/weddings/registrations', data: body);
+  }
+
+  Future<Json> uploadRegistrationMedia(
+    String kind, {
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    void Function(double progress)? onProgress,
+  }) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType.parse(contentType)),
+    });
+    final res = await api.dio.post<Json>(
+      '/media/upload/$kind',
+      data: form,
+      options: Options(contentType: 'multipart/form-data'),
+      onSendProgress: (sent, total) {
+        if (total > 0 && onProgress != null) onProgress(sent / total);
+      },
+    );
+    return res.data ?? <String, dynamic>{};
+  }
+
+  Future<Json> extractInvitation({
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType.parse(contentType)),
+    });
+    final res = await api.dio.post<Json>(
+      '/weddings/registrations/extract-invitation',
+      data: form,
+      options: Options(contentType: 'multipart/form-data'),
+    );
+    return res.data ?? <String, dynamic>{};
   }
 
   Future<List<({String title, String body})>> introScreens() async {
@@ -70,6 +109,13 @@ class Repository {
   Future<List<Contribution>> myGifts(String slug) async =>
       (await api.get<List<dynamic>>('/weddings/${_s(slug)}/contributions/mine')).map((e) => Contribution.fromJson(e as Json)).toList();
 
+  Future<List<Json>> weddingContributions(String slug) async =>
+      (await api.get<List<dynamic>>('/weddings/${_s(slug)}/contributions')).map((e) => e as Json).toList();
+
+  Future<void> completeMockPayment(String contributionId, String token, {String outcome = 'success'}) async {
+    await api.post<dynamic>('/payments/mock/$contributionId/complete', query: {'t': token}, data: {'outcome': outcome}, auth: false);
+  }
+
   Future<Contribution> lockTiles({
     required String slug,
     required String roomKey,
@@ -108,9 +154,38 @@ class Repository {
 
   Future<void> saveRsvp(String slug, Json body) => api.put<dynamic>('/weddings/${_s(slug)}/rsvp/me', data: body);
 
+  Future<List<Json>> rsvps(String slug) async =>
+      (await api.get<List<dynamic>>('/weddings/${_s(slug)}/rsvps')).map((e) => e as Json).toList();
+
   Future<StagePayload> stage(String slug) async => StagePayload.fromJson(await api.get<Json>('/weddings/${_s(slug)}/stage'));
 
   Future<Dashboard> dashboard(String slug) async => Dashboard.fromJson(await api.get<Json>('/weddings/${_s(slug)}/dashboard'));
+
+  Future<void> addGuest(
+    String slug, {
+    required String name,
+    required String phone,
+    String cohort = 'FAMILY',
+    List<String> ceremonyIds = const [],
+  }) async {
+    await api.post<dynamic>(
+      '/weddings/${_s(slug)}/guests',
+      data: {
+        'guestName': name,
+        'phone': phone,
+        'cohort': cohort,
+        if (ceremonyIds.isNotEmpty) 'ceremonyIds': ceremonyIds,
+      },
+    );
+  }
+
+  Future<List<Json>> guests(String slug, {String? cohort}) async {
+    final res = await api.get<List<dynamic>>(
+      '/weddings/${_s(slug)}/guests',
+      query: {if (cohort != null && cohort.isNotEmpty) 'cohort': cohort},
+    );
+    return res.map((e) => e as Json).toList();
+  }
 
   Future<List<DispatchSummary>> dispatches(String slug) async =>
       (await api.get<List<dynamic>>('/weddings/${_s(slug)}/dispatches')).map((e) => DispatchSummary.fromJson(e as Json)).toList();

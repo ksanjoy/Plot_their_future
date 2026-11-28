@@ -84,9 +84,14 @@ export function SiteHeader() {
               </button>
             </>
           ) : (
-            <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="btn-primary !py-2">
-              <LogIn size={16} /> Guest login
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link href="/login?mode=admin&next=/admin/platform" className="btn-ghost !py-2">
+                <ShieldCheck size={16} /> Admin login
+              </Link>
+              <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="btn-primary !py-2">
+                <LogIn size={16} /> Guest login
+              </Link>
+            </div>
           )}
         </div>
         <button className="rounded-full p-2 md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">

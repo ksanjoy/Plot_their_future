@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/countdown_timer.dart';
+import '../../widgets/in_app_media_viewer.dart';
 import '../../widgets/luxury_card.dart';
 import '../../widgets/rsvp_sheet.dart';
 
@@ -31,7 +33,10 @@ class InvitationTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final w = site.wedding;
-    final cover = w.coverPhotoUrl;
+    final rawCover = w.coverPhotoUrl ?? (w.cardImageUrl != null && !w.cardImageUrl!.toLowerCase().endsWith('.pdf') ? w.cardImageUrl : null);
+    final cover = AppConfig.resolveMediaUrl(rawCover);
+    final cardUrl = AppConfig.resolveMediaUrl(w.cardImageUrl);
+    final videoUrl = AppConfig.resolveMediaUrl(w.videoInviteUrl);
     return RefreshIndicator(
       color: AppTheme.crimsonMaroon,
       onRefresh: () => ref.refresh(micrositeProvider(w.slug).future),
@@ -41,8 +46,18 @@ class InvitationTab extends ConsumerWidget {
           Stack(children: [
             Positioned.fill(
               child: cover != null
-                  ? Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, _, _) => Image.asset('assets/images/hero_banner.jpg', fit: BoxFit.cover))
-                  : Image.asset('assets/images/hero_banner.jpg', fit: BoxFit.cover),
+                  ? Image.network(
+                      cover,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(decoration: const BoxDecoration(gradient: AppTheme.maroonGradient)),
+                    )
+                  : Container(
+                      decoration: const BoxDecoration(gradient: AppTheme.maroonGradient),
+                      child: Opacity(
+                        opacity: 0.35,
+                        child: Image.asset('assets/images/floral.jpg', fit: BoxFit.cover),
+                      ),
+                    ),
             ),
             Positioned.fill(child: Container(decoration: BoxDecoration(gradient: LinearGradient(colors: [AppTheme.deepBurgundy.withValues(alpha: 0.25), AppTheme.deepCrimson.withValues(alpha: 0.92)], begin: Alignment.topCenter, end: Alignment.bottomCenter)))),
             Padding(
@@ -73,12 +88,19 @@ class InvitationTab extends ConsumerWidget {
                       icon: const Icon(Icons.how_to_reg, size: 18),
                       label: Text(site.rsvp == null ? 'RSVP now' : 'RSVP: ${site.rsvp!.status.toLowerCase()}'),
                     ),
-                  if (w.videoInviteUrl != null)
+                  if (videoUrl != null)
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(foregroundColor: AppTheme.palePine, side: const BorderSide(color: AppTheme.palePine), shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
-                      onPressed: () => openLink(context, w.videoInviteUrl!),
+                      onPressed: () => showInAppVideoPlayer(context, videoUrl, title: '${w.firstNames} • Video'),
                       icon: const Icon(Icons.play_circle_outline, size: 18),
                       label: const Text('Video invitation'),
+                    ),
+                  if (cardUrl != null)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: AppTheme.palePine, side: const BorderSide(color: AppTheme.palePine), shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
+                      onPressed: () => showInAppInvitationCard(context, cardUrl, title: '${w.firstNames} • Invitation'),
+                      icon: const Icon(Icons.card_membership_outlined, size: 18),
+                      label: const Text('Invitation card'),
                     ),
                 ]),
               ]),

@@ -71,5 +71,28 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Allow access to your photo library to upload wedding invitations, couple photos, and videos.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Allow camera access to capture wedding and ceremony photos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Allow microphone access when recording wedding videos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Allow location access to pick and verify wedding ceremony venues on the map.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Allow contacts access to import wedding guests and send invitations.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>in.plottheirfuture.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>plottheirfuture</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

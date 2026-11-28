@@ -4,6 +4,7 @@ import { AuditLogModel, FlatAreaModel, FlatModel, type FlatDoc } from '../models
 import type { FlatStatus } from '../models/types.js';
 
 export interface AreaInput {
+  key?: string;
   name: string;
   sft: number;
   description?: string | null;
@@ -18,6 +19,9 @@ export interface FlatInput {
   name: string;
   projectName?: string | null;
   location: string;
+  locationLat?: number | null;
+  locationLng?: number | null;
+  locationMapsUrl?: string | null;
   description?: string | null;
   flatType: string;
   pricePerSft: number;
@@ -39,6 +43,9 @@ export class FlatsService {
       name: flat.name,
       projectName: flat.projectName,
       location: flat.location,
+      locationLat: flat.locationLat ?? null,
+      locationLng: flat.locationLng ?? null,
+      locationMapsUrl: flat.locationMapsUrl ?? null,
       description: flat.description,
       flatType: flat.flatType,
       totalSft: flat.totalSft,
@@ -149,6 +156,9 @@ export class FlatsService {
       name: input.name,
       projectName: input.projectName ?? null,
       location: input.location,
+      locationLat: input.locationLat ?? null,
+      locationLng: input.locationLng ?? null,
+      locationMapsUrl: input.locationMapsUrl ?? null,
       description: input.description ?? null,
       flatType: input.flatType,
       totalSft,
@@ -216,7 +226,7 @@ export class FlatsService {
     await FlatAreaModel.deleteMany({ flatId });
     const used = new Set<string>();
     const docs = areas.map((area, sortOrder) => {
-      let key = slugify(area.name).replace(/-/g, '_').slice(0, 40);
+      let key = (area.key ? slugify(area.key) : slugify(area.name)).replace(/-/g, '_').slice(0, 40);
       if (key.length < 2) key = `area_${sortOrder + 1}`;
       while (used.has(key)) key = `${key}_${sortOrder + 1}`.slice(0, 40);
       used.add(key);

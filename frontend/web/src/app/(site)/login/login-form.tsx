@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { KeyRound, MessageCircle, Smartphone } from "lucide-react";
+import { KeyRound, MessageCircle, ShieldCheck, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,8 +20,9 @@ export function LoginForm() {
   const slug = params.get("slug") ?? undefined;
   const refToken = params.get("ref_token");
   const next = safeNext(params.get("next"));
+  const [adminMode, setAdminMode] = useState(params.get("mode") === "admin");
 
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(params.get("mode") === "admin" ? "+919000000099" : "");
   const [otp, setOtp] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -29,9 +30,17 @@ export function LoginForm() {
   const [request, setRequest] = useState<OtpRequest | null>(null);
   const [cooldown, setCooldown] = useState(0);
 
-  const continueTo = (session: { user: { profileComplete?: boolean }; weddings: { slug: string }[] }) => {
+  const continueTo = (session: { user: { profileComplete?: boolean; isPlatformAdmin?: boolean }; weddings: { slug: string }[] }) => {
     const target = slug ?? preview.data?.wedding.slug;
-    const dest = next ?? (target ? `/w/${target}` : session.weddings.length === 1 ? `/w/${session.weddings[0].slug}` : "/");
+    const defaultDest =
+      session.user.isPlatformAdmin && (adminMode || !target)
+        ? "/admin/platform"
+        : target
+          ? `/w/${target}`
+          : session.weddings.length === 1
+            ? `/w/${session.weddings[0].slug}`
+            : "/";
+    const dest = next && next !== "/" ? next : defaultDest;
     if (!session.user.profileComplete) router.replace(`/welcome?next=${encodeURIComponent(dest)}`);
     else router.replace(dest);
   };
@@ -86,14 +95,18 @@ export function LoginForm() {
         <Image src="/images/couple_portrait.jpg" alt="" width={700} height={900} className="rounded-[2rem] border-4 border-gold/50 object-cover shadow-2xl" />
       </div>
       <div className="card p-6 md:p-8">
-        <p className="text-xs font-semibold tracking-[0.25em] text-maroon uppercase">Private celebration</p>
+        <p className="text-xs font-semibold tracking-[0.25em] text-maroon uppercase">
+          {adminMode ? "Platform administration" : "Private celebration"}
+        </p>
         <h1 className="mt-2 font-display text-2xl font-bold text-maroon">
-          {preview.data ? `Namaste, ${preview.data.guestName}` : "Guest login"}
+          {preview.data ? `Namaste, ${preview.data.guestName}` : adminMode ? "Admin login" : "Guest login"}
         </h1>
         <p className="mt-2 text-sm text-muted">
           {preview.data
             ? `You're invited to celebrate ${coupleName(preview.data.wedding)}. Sign in with ${preview.data.maskedPhone} to open your invitation.`
-            : "Enter the mobile number your WhatsApp invitation was sent to. We'll send you a 6-digit code."}
+            : adminMode
+              ? "Sign in with your platform admin mobile number to review pending marriage registrations, register flats, and assign flats."
+              : "Enter the mobile number your WhatsApp invitation was sent to. We'll send you a 6-digit code."}
         </p>
 
         {!request ? (
@@ -142,8 +155,23 @@ export function LoginForm() {
               </button>
             )}
             <button type="button" className="w-full text-center text-sm text-maroon" onClick={() => setUsePassword((v) => !v)}>
-              {usePassword ? "Use a one-time code instead" : "Returning guest? Sign in with password"}
+              {usePassword ? "Use a one-time code instead" : "Returning user? Sign in with password"}
             </button>
+            <div className="border-t border-maroon/15 pt-3">
+              <button
+                type="button"
+                className="btn-ghost w-full !py-2 text-xs"
+                onClick={() => {
+                  const nextAdmin = !adminMode;
+                  setAdminMode(nextAdmin);
+                  if (nextAdmin) setPhone("+919000000099");
+                  else if (phone === "+919000000099") setPhone("");
+                }}
+              >
+                <ShieldCheck size={15} />
+                {adminMode ? "Switch to Guest / Couple login" : "Login as Admin"}
+              </button>
+            </div>
           </form>
         ) : (
           <form

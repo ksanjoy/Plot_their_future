@@ -131,9 +131,12 @@ export interface Ceremony {
   venueName: string;
   venueAddress: string | null;
   venueMapsUrl: string | null;
+  venueLat: number | null;
+  venueLng: number | null;
   streamUrl: string | null;
   dressCode: string | null;
   coverImageUrl: string | null;
+  images: string[];
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
@@ -327,6 +330,9 @@ export interface Flat {
   name: string;
   projectName: string | null;
   location: string;
+  locationLat: number | null;
+  locationLng: number | null;
+  locationMapsUrl: string | null;
   description: string | null;
   flatType: string;
   totalSft: number;

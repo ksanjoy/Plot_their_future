@@ -140,7 +140,7 @@ class _RsvpFormState extends ConsumerState<_RsvpForm> {
                 .toList(),
         'dietary': _dietary.toList(),
         'foodPreference': _status == 'DECLINED' ? null : _food,
-        'occupation': _occupation.text.trim().isEmpty ? null : _occupation.text.trim(),
+        if (_occupation.text.trim().isNotEmpty) 'occupation': _occupation.text.trim(),
         'accommodationRooms': _status != 'DECLINED' && _accommodation ? _rooms : 0,
         'accommodationGuests': _status != 'DECLINED' && _accommodation ? _people : 0,
         'allergies': _allergies.text.trim().isEmpty ? null : _allergies.text.trim(),
@@ -151,7 +151,7 @@ class _RsvpFormState extends ConsumerState<_RsvpForm> {
         'checkOutDate': _accommodation ? _day(_checkOut) : null,
         'needsShuttle': _shuttle,
         'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
-        'guestName': _name.text.trim(),
+        if (_name.text.trim().isNotEmpty) 'guestName': _name.text.trim(),
       });
       ref.invalidate(micrositeProvider(widget.slug));
       if (!mounted) return;
@@ -201,8 +201,17 @@ class _RsvpFormState extends ConsumerState<_RsvpForm> {
           onSelectionChanged: (s) => setState(() => _status = s.first),
         ),
         const SizedBox(height: 16),
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
-        TextField(controller: _occupation, decoration: const InputDecoration(labelText: 'Occupation')),
+        TextField(
+          controller: _name,
+          style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+          decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person_outline_rounded, size: 19)),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _occupation,
+          style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
+          decoration: const InputDecoration(labelText: 'Occupation (optional)', prefixIcon: Icon(Icons.work_outline_rounded, size: 19)),
+        ),
         if (attending) ...[
           const SizedBox(height: 16),
           Text('PARTY SIZE (UP TO $max)', style: label),

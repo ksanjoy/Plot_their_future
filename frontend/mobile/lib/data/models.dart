@@ -93,6 +93,8 @@ class Wedding {
   final String? welcomeNote;
   final String? videoInviteUrl;
   final String? coverPhotoUrl;
+  final String? cardImageUrl;
+  final String? approvalStatus;
   final String? city;
   final DateTime? weddingDate;
   final String? propertyName;
@@ -109,6 +111,8 @@ class Wedding {
     this.welcomeNote,
     this.videoInviteUrl,
     this.coverPhotoUrl,
+    this.cardImageUrl,
+    this.approvalStatus,
     this.city,
     this.weddingDate,
     this.propertyName,
@@ -126,6 +130,8 @@ class Wedding {
         welcomeNote: j['welcomeNote'] as String?,
         videoInviteUrl: j['videoInviteUrl'] as String?,
         coverPhotoUrl: j['coverPhotoUrl'] as String?,
+        cardImageUrl: j['cardImageUrl'] as String?,
+        approvalStatus: j['approvalStatus'] as String?,
         city: j['city'] as String?,
         weddingDate: _date(j['weddingDate']),
         propertyName: j['propertyName'] as String?,

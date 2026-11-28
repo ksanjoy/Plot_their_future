@@ -6,11 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../data/models.dart';
 import '../state/providers.dart';
+import '../widgets/architectural_floor_plan.dart';
 import '../widgets/common.dart';
+import '../widgets/register_marriage_flow.dart';
 import '../widgets/glass_nav_bar.dart';
 import 'security_faq_screen.dart';
 import 'wedding_screen.dart';
@@ -167,6 +170,7 @@ class _HomeScreenBodyState extends ConsumerState<_HomeScreenBody> {
       ),
     );
   }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -340,8 +344,8 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
           const _AppFeaturesShowcase(),
           const SizedBox(height: 18),
 
-          // 2. Interactive Floor Plan Tap-to-Gift Simulator
-          const _InteractiveFloorPlanDemo(),
+          // 2. Real Approved Wedding Floor Plan (no dummy data)
+          _ApprovedFloorPlanSection(session: session),
           const SizedBox(height: 20),
 
           // Celebrations summary / preview if available
@@ -375,6 +379,7 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
       ),
     );
   }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -1302,6 +1307,7 @@ class _InteractiveFloorPlanDemoState extends State<_InteractiveFloorPlanDemo> {
       ),
     );
   }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -1456,530 +1462,28 @@ class _FloorPlanCanvasPainter extends CustomPainter {
 // ---------------------------------------------------------------------------
 // 2. REGISTER MARRIAGE TAB
 // ---------------------------------------------------------------------------
-class _RegisterMarriageTab extends ConsumerStatefulWidget {
+class _RegisterMarriageTab extends StatelessWidget {
   final User user;
   final VoidCallback onRegistered;
 
   const _RegisterMarriageTab({required this.user, required this.onRegistered});
 
   @override
-  ConsumerState<_RegisterMarriageTab> createState() => _RegisterMarriageTabState();
-}
-
-class _RegisterMarriageTabState extends ConsumerState<_RegisterMarriageTab>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  static const List<Json> _defaultFlats = [
-    {
-      'id': '674000000000000000000001',
-      'name': 'Prestige High Fields (Tower B - 1402)',
-      'flatType': '3 BHK Luxury',
-      'location': 'Financial District, Hyderabad',
-      'totalSft': 1250,
-      'pricePerSftPaise': 450000,
-    },
-    {
-      'id': '674000000000000000000002',
-      'name': 'My Home Bhooja (Block C - 804)',
-      'flatType': '2.5 BHK Premium',
-      'location': 'HITEC City, Madhapur',
-      'totalSft': 1050,
-      'pricePerSftPaise': 520000,
-    },
-    {
-      'id': '674000000000000000000003',
-      'name': 'Aparna Sarovar Zenith (Tower 4 - 501)',
-      'flatType': '2 BHK Modern',
-      'location': 'Nallagandla, Gachibowli',
-      'totalSft': 950,
-      'pricePerSftPaise': 420000,
-    },
-  ];
-
-  final _bride = TextEditingController();
-  final _groom = TextEditingController();
-  final _story = TextEditingController();
-  final _city = TextEditingController();
-  TextEditingController? _mobile;
-  TextEditingController get _mobileController => _mobile ??= TextEditingController(text: widget.user.phone);
-  final _title = TextEditingController(text: 'Wedding Ceremony');
-  final _venue = TextEditingController();
-  final _address = TextEditingController();
-  final _maps = TextEditingController();
-  DateTime? _when;
-  String? _flatId;
-  List<Json> _flats = _defaultFlats;
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _mobile = TextEditingController(text: widget.user.phone);
-    _flats = _defaultFlats;
-    _flatId = _defaultFlats.first['id'] as String;
-    _loadFlats();
-  }
-
-  Future<void> _loadFlats() async {
-    try {
-      final rows = await ref.read(repositoryProvider).flats();
-      if (mounted) {
-        setState(() {
-          _flats = rows.isNotEmpty ? rows : _defaultFlats;
-          _flatId ??= _flats.first['id'] as String;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _flats = _defaultFlats;
-          _flatId ??= _defaultFlats.first['id'] as String;
-        });
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _mobile?.dispose();
-    for (final c in [_bride, _groom, _story, _city, _title, _venue, _address, _maps]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final when = _when;
-    final flatId = _flatId;
-    if (_bride.text.trim().isEmpty || _groom.text.trim().isEmpty) {
-      setState(() => _error = 'Please enter both bride and groom names.');
-      return;
-    }
-    if (when == null) {
-      setState(() => _error = 'Please select a wedding ceremony date and time.');
-      return;
-    }
-    if (flatId == null) {
-      setState(() => _error = 'Please select a future home flat for your registry.');
-      return;
-    }
-
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-
-    try {
-      await ref.read(repositoryProvider).registerWedding({
-        'brideName': _bride.text.trim(),
-        'groomName': _groom.text.trim(),
-        'welcomeNote': _story.text.trim(),
-        'city': _city.text.trim(),
-        'contactMobile': _mobileController.text.trim(),
-        'flatId': flatId,
-        'ceremonies': [
-          {
-            'title': _title.text.trim(),
-            'startsAt': when.toUtc().toIso8601String(),
-            'venueName': _venue.text.trim(),
-            'venueAddress': _address.text.trim(),
-            'venueMapsUrl': _maps.text.trim(),
-          },
-        ],
-      });
-
-      if (!mounted) return;
-      showSnack(context, 'Marriage registered successfully! Submitted for approval.');
-      widget.onRegistered();
-    } catch (e) {
-      setState(() => _error = errorText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  InputDecoration _inputDeco(String label, {IconData? icon}) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 14),
-      prefixIcon: icon != null ? Icon(icon, color: AppTheme.deepBurgundy.withValues(alpha: 0.60), size: 18) : null,
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppTheme.deepBurgundy.withValues(alpha: 0.20)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppTheme.deepBurgundy.withValues(alpha: 0.20)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppTheme.deepBurgundy, width: 1.2),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    super.build(context);
-
-    return RefreshIndicator(
-      color: AppTheme.deepBurgundy,
-      backgroundColor: AppTheme.champagneCream,
-      onRefresh: _loadFlats,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        children: [
-          const _BrandHeader(),
-          const SizedBox(height: 12),
-
-          // Refined Page Header
-          Row(
-            children: [
-              Container(
-                width: 3.5,
-                height: 15,
-                decoration: BoxDecoration(
-                  color: AppTheme.deepBurgundy,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Register Marriage',
-                style: GoogleFonts.cinzel(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.deepBurgundy,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ],
+    return Column(
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 12, 18, 0),
+          child: _BrandHeader(),
+        ),
+        Expanded(
+          child: RegisterMarriageFlow(
+            initialPhone: user.phone,
+            includeBottomNavSpacer: true,
+            onCompleted: onRegistered,
           ),
-          const SizedBox(height: 3),
-          Padding(
-            padding: const EdgeInsets.only(left: 11.5),
-            child: Text(
-              'Create your celebration microsite & select a future home flat.',
-              style: GoogleFonts.outfit(
-                color: AppTheme.deepBurgundy.withValues(alpha: 0.65),
-                fontSize: 11.5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Couple Details Card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppTheme.palePine, // Warm luxury ivory card
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Couple Details',
-                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _bride,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Bride Name', icon: Icons.person_outline_rounded),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _groom,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Groom Name', icon: Icons.person_outline_rounded),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _story,
-                  maxLines: 3,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Your Story / Welcome Note', icon: Icons.favorite_border_rounded),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _city,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('City', icon: Icons.location_city_rounded),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _mobileController,
-                  keyboardType: TextInputType.phone,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Contact Mobile for Admin', icon: Icons.phone_outlined),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Ceremony Details Card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppTheme.palePine, // Warm luxury ivory card
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Ceremony Information',
-                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _title,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Ceremony Title', icon: Icons.celebration_outlined),
-                ),
-                const SizedBox(height: 12),
-                // Date & Time Picker
-                InkWell(
-                  onTap: () async {
-                    final now = DateTime.now();
-                    final day = await showDatePicker(
-                      context: context,
-                      firstDate: now,
-                      lastDate: now.add(const Duration(days: 900)),
-                      initialDate: _when ?? now.add(const Duration(days: 30)),
-                    );
-                    if (day == null || !context.mounted) return;
-                    final time = await showTimePicker(
-                      context: context,
-                      initialTime: const TimeOfDay(hour: 11, minute: 0),
-                    );
-                    if (time == null) return;
-                    setState(() => _when = DateTime(day.year, day.month, day.day, time.hour, time.minute));
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.20)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.event_available_rounded, color: AppTheme.deepBurgundy, size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _when == null ? 'Select Ceremony Date & Time' : Formatters.dateTime(_when!),
-                            style: GoogleFonts.outfit(
-                              color: _when == null ? AppTheme.deepBurgundy.withValues(alpha: 0.60) : AppTheme.deepBurgundy,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.deepBurgundy),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _venue,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Venue Name', icon: Icons.apartment_rounded),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _address,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Venue Address', icon: Icons.place_outlined),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _maps,
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy),
-                  decoration: _inputDeco('Google Maps Link', icon: Icons.map_outlined),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Flat Selection Card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppTheme.palePine, // Warm luxury ivory card
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Choose a Future Home Flat',
-                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
-                    ),
-                    if (_flats.isNotEmpty)
-                      Text(
-                        '${_flats.length} available',
-                        style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.deepBurgundy.withValues(alpha: 0.70)),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'The flat will be reserved in the Gift-a-Square-Foot registry once approved.',
-                  style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                if (_flats.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      'No flats listed yet. Please contact support.',
-                      style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70)),
-                    ),
-                  )
-                else
-                  ..._flats.map((flat) {
-                    final id = flat['id'] as String;
-                    final selected = _flatId == id;
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: selected ? AppTheme.deepBurgundy.withValues(alpha: 0.08) : Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected ? AppTheme.deepBurgundy : AppTheme.deepBurgundy.withValues(alpha: 0.20),
-                          width: selected ? 1.4 : 1.0,
-                        ),
-                      ),
-                      child: ListTile(
-                        dense: true,
-                        onTap: () => setState(() => _flatId = id),
-                        leading: Icon(
-                          selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                          color: selected ? AppTheme.deepBurgundy : AppTheme.deepBurgundy.withValues(alpha: 0.50),
-                        ),
-                        title: Text(
-                          flat['name'] as String? ?? 'Flat',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.deepBurgundy,
-                          ),
-                        ),
-                        subtitle: Text(
-                          '${flat['flatType']} • ${flat['location']} • ${flat['totalSft']} sq.ft.\n${Formatters.inr((flat['pricePerSftPaise'] as num?)?.toInt() ?? 0)} / sq.ft.',
-                          style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 11),
-                        ),
-                      ),
-                    );
-                  }),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Error Message if any
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFDE8E8),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE02424).withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: Color(0xFF9B1C1C), size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _error!,
-                        style: GoogleFonts.outfit(color: const Color(0xFF9B1C1C), fontSize: 13, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-          // Submit Button
-          Container(
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppTheme.deepBurgundy, width: 1.4),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.deepBurgundy.withValues(alpha: 0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-              ),
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.deepBurgundy),
-                    )
-                  : Text(
-                      'Submit for Approval',
-                      style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
-                    ),
-            ),
-          ),
-
-          // Space for floating glass navbar
-          const SizedBox(height: 110),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -2098,6 +1602,7 @@ class _InvitationsTabState extends ConsumerState<_InvitationsTab> with Automatic
       ),
     );
   }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -2416,6 +1921,7 @@ class _ProfileMenuItem extends StatelessWidget {
       ),
     );
   }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -2429,7 +1935,7 @@ class _WeddingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cover = wedding.coverPhotoUrl;
+    final cover = AppConfig.resolveMediaUrl(wedding.coverPhotoUrl);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Container(
@@ -2459,9 +1965,9 @@ class _WeddingCard extends StatelessWidget {
                       ? Image.network(
                           cover,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Image.asset('assets/images/wedding_couple.png', fit: BoxFit.cover),
+                          errorBuilder: (_, _, _) => _fallbackCover(wedding),
                         )
-                      : Image.asset('assets/images/wedding_couple.png', fit: BoxFit.cover),
+                      : _fallbackCover(wedding),
                 ),
               ),
               Padding(
@@ -2512,4 +2018,91 @@ class _WeddingCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _fallbackCover(AccessibleWedding w) {
+    return Container(
+      decoration: const BoxDecoration(gradient: AppTheme.maroonGradient),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.favorite_rounded, color: AppTheme.champagneCream, size: 28),
+            const SizedBox(height: 6),
+            Text(
+              w.couple,
+              style: GoogleFonts.cinzel(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.palePine),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _ApprovedFloorPlanSection extends ConsumerWidget {
+  final Session session;
+
+  const _ApprovedFloorPlanSection({required this.session});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final approved = session.weddings.where((w) => w.approvalStatus == 'APPROVED' || w.approvalStatus == null).toList();
+    if (approved.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppTheme.palePine,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.hourglass_top_rounded, color: AppTheme.deepBurgundy, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Floor Plan Pending Approval',
+                    style: GoogleFonts.cinzel(fontSize: 14.5, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Once an admin approves your marriage registration and assigns a flat, your live floor plan will appear here.',
+                    style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.deepBurgundy.withValues(alpha: 0.72), height: 1.35),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final target = approved.first;
+    final registryAsync = ref.watch(registryProvider(target.slug));
+    return registryAsync.when(
+      loading: () => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.palePine,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.2)),
+        ),
+        child: const Center(child: CircularProgressIndicator(color: AppTheme.deepBurgundy)),
+      ),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (reg) => ArchitecturalFloorPlanWidget(
+        rooms: reg.rooms,
+        title: '${target.couple} • Floor Plan',
+        subtitle: 'Live room-by-room gift progress',
+        onRoomTap: (_) => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => WeddingScreen(slug: target.slug)),
+        ),
+      ),
+    );
+  }
+
 }

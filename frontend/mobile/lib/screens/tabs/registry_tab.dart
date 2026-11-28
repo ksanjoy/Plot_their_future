@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
+import '../../widgets/architectural_floor_plan.dart';
 import '../../widgets/common.dart';
 import '../../widgets/gift_sheet.dart';
 import '../../widgets/luxury_card.dart';
@@ -36,15 +37,23 @@ class RegistryTab extends ConsumerWidget {
           children: [
             _Summary(site: site, registry: reg),
             const SizedBox(height: 12),
-            ElevatedButton.icon(
-              style: primaryButton(),
-              onPressed: () => showGiftSheet(context, site: site, registry: reg),
-              icon: const Icon(Icons.card_giftcard),
-              label: const Text('Gift square feet'),
+            if (!site.isStaff)
+              ElevatedButton.icon(
+                style: primaryButton(),
+                onPressed: () => showGiftSheet(context, site: site, registry: reg),
+                icon: const Icon(Icons.card_giftcard),
+                label: const Text('Gift square feet'),
+              ),
+            const SizedBox(height: 20),
+            ArchitecturalFloorPlanWidget(
+              rooms: reg.rooms,
+              title: 'Floor Plan Visualizer',
+              subtitle: site.isStaff ? 'Live room-by-room gift progress' : 'Tap any room to gift square feet',
+              onRoomTap: site.isStaff ? null : (room) => showGiftSheet(context, site: site, registry: reg, roomKey: room.key),
             ),
             const SizedBox(height: 20),
-            const SectionTitle('Floor plan', subtitle: 'Tap a room to gift a piece of it'),
-            ...reg.rooms.map((room) => _RoomCard(room: room, onTap: room.openSft > 0 ? () => showGiftSheet(context, site: site, registry: reg, roomKey: room.key) : null)),
+            SectionTitle('Room details', subtitle: site.isStaff ? 'Detailed breakdown' : 'Tap a room to gift a piece of it'),
+            ...reg.rooms.map((room) => _RoomCard(room: room, onTap: !site.isStaff && room.openSft > 0 ? () => showGiftSheet(context, site: site, registry: reg, roomKey: room.key) : null)),
             if (gifts.value?.isNotEmpty == true) ...[
               const SizedBox(height: 20),
               const SectionTitle('Your gifts'),

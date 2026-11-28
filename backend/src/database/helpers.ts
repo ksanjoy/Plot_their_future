@@ -42,6 +42,14 @@ export async function withTransaction<T>(fn: (session: ClientSession) => Promise
   const session = await mongoose.startSession();
   try {
     return await session.withTransaction(() => fn(session));
+  } catch (err) {
+    const isStandalone =
+      err instanceof MongoServerError &&
+      (err.code === 20 || err.message.includes('Transaction numbers are only allowed on a replica set member or mongos'));
+    if (isStandalone && process.env.NODE_ENV !== 'production') {
+      return await fn(undefined as unknown as ClientSession);
+    }
+    throw err;
   } finally {
     await session.endSession();
   }

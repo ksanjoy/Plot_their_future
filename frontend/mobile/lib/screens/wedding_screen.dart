@@ -75,7 +75,7 @@ class _WeddingScreenState extends ConsumerState<WeddingScreen> with WidgetsBindi
             : ErrorPanel(message: errorText(e), onRetry: () => ref.invalidate(micrositeProvider(slug))),
       ),
       data: (data) {
-        if (!_prompted && data.registryEnabled) {
+        if (!_prompted && data.registryEnabled && !data.isStaff) {
           _prompted = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;

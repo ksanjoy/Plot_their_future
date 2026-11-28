@@ -97,13 +97,13 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: palePine,
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: deepBurgundy)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: deepBurgundy)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: butterYellow, width: 2)),
-        hintStyle: GoogleFonts.outfit(color: deepBurgundy.withValues(alpha: 0.55), fontSize: 13),
-        labelStyle: GoogleFonts.outfit(color: deepBurgundy),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: deepBurgundy.withValues(alpha: 0.22))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: deepBurgundy.withValues(alpha: 0.22))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: deepBurgundy, width: 1.5)),
+        hintStyle: GoogleFonts.outfit(color: deepBurgundy.withValues(alpha: 0.50), fontSize: 13.5),
+        labelStyle: GoogleFonts.outfit(color: deepBurgundy.withValues(alpha: 0.72), fontSize: 13.5),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(backgroundColor: deepBurgundy, foregroundColor: palePine),
@@ -115,8 +115,8 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: deepBurgundy),
       dividerTheme: const DividerThemeData(color: deepBurgundy),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? deepBurgundy : palePine),
-        trackColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? butterYellow : deepBurgundy.withValues(alpha: 0.35)),
+        thumbColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? palePine : deepBurgundy),
+        trackColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? deepBurgundy : champagneCream),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? deepBurgundy : palePine),

@@ -8,8 +8,12 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={<SiteHeaderFallback />}>
         <SiteHeader />
       </Suspense>
-      <IntroGate />
-      <main className="flex flex-1 flex-col">{children}</main>
+      <Suspense fallback={null}>
+        <IntroGate />
+      </Suspense>
+      <main className="flex flex-1 flex-col">
+        <Suspense fallback={null}>{children}</Suspense>
+      </main>
       <SiteFooter />
     </>
   );

@@ -28,8 +28,11 @@ export interface CeremonyDraft {
   venueName: string;
   venueAddress?: string | null;
   venueMapsUrl?: string | null;
+  venueLat?: number | null;
+  venueLng?: number | null;
   dressCode?: string | null;
   coverImageUrl?: string | null;
+  images?: string[];
 }
 
 export interface RegistrationInput {
@@ -40,8 +43,9 @@ export interface RegistrationInput {
   weddingDate?: Date | null;
   contactMobile: string;
   coverPhotoUrl?: string | null;
+  videoInviteUrl?: string | null;
   cardImageUrl?: string | null;
-  flatId: string;
+  flatId?: string | null;
   slug?: string;
   ceremonies: CeremonyDraft[];
 }
@@ -52,6 +56,42 @@ export class ApprovalsService {
     @InjectEnv() private readonly env: Env,
     private readonly notifications: NotificationsService,
   ) {}
+
+  async extractInvitation(file: { buffer: Buffer; mimetype: string; originalname: string }) {
+    let rawText = '';
+    if (file.mimetype === 'application/pdf') {
+      const latin = file.buffer.toString('latin1');
+      const matches = [...latin.matchAll(/\(([^()]{2,120})\)/g)].map((m) => m[1].replace(/\\[rn]/g, ' ').trim());
+      rawText = matches.filter((s) => /[a-zA-Z]{2,}/.test(s)).join(' ');
+    }
+    const cleanName = file.originalname.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    const combined = `${rawText} ${cleanName}`.trim();
+
+    let brideName = '';
+    let groomName = '';
+    const coupleMatch = combined.match(/\b([A-Z][a-z]{1,20})\s*(?:&|and|weds|\+)\s*([A-Z][a-z]{1,20})\b/i);
+    if (coupleMatch) {
+      brideName = coupleMatch[1].charAt(0).toUpperCase() + coupleMatch[1].slice(1);
+      groomName = coupleMatch[2].charAt(0).toUpperCase() + coupleMatch[2].slice(1);
+    }
+
+    const cities = ['Hyderabad', 'Bengaluru', 'Mumbai', 'Delhi', 'Chennai', 'Pune', 'Kolkata', 'Jaipur', 'Udaipur', 'Kochi', 'Ahmedabad', 'Lucknow', 'Chandigarh', 'Goa', 'Visakhapatnam', 'Vijayawada'];
+    const city = cities.find((c) => new RegExp(`\\b${c}\\b`, 'i').test(combined)) ?? '';
+
+    const ceremonyKeywords = ['Engagement', 'Haldi', 'Mehendi', 'Sangeet', 'Wedding', 'Reception'];
+    const detectedCeremonies = ceremonyKeywords.filter((k) => new RegExp(`\\b${k}\\b`, 'i').test(combined));
+
+    return {
+      extracted: {
+        brideName,
+        groomName,
+        city,
+        welcomeNote: rawText.slice(0, 280),
+        ceremonies: detectedCeremonies.length > 0 ? detectedCeremonies : ['Wedding'],
+      },
+      rawTextPreview: rawText.slice(0, 400),
+    };
+  }
 
   async register(user: AuthUser, input: RegistrationInput) {
     let flat = input.flatId ? await FlatModel.findById(input.flatId) : null;
@@ -94,6 +134,7 @@ export class ApprovalsService {
       city: input.city ?? null,
       weddingDate: input.weddingDate ?? null,
       coverPhotoUrl: input.coverPhotoUrl || null,
+      videoInviteUrl: input.videoInviteUrl || null,
       cardImageUrl: input.cardImageUrl || null,
       contactMobile,
       propertyName: flat.name,
@@ -118,8 +159,11 @@ export class ApprovalsService {
 
   async updateRegistration(user: AuthUser, slug: string, input: RegistrationInput) {
     const wedding = await this.ownedEditable(user, slug);
-    const flat = await FlatModel.findById(input.flatId);
-    if (!flat || (flat.status !== 'AVAILABLE' && String(flat.reservedWeddingId ?? '') !== wedding.id)) {
+    let flat = input.flatId ? await FlatModel.findById(input.flatId) : (wedding.flatId ? await FlatModel.findById(wedding.flatId) : null);
+    if (!flat) {
+      flat = await FlatModel.findOne({ status: 'AVAILABLE' });
+    }
+    if (input.flatId && (!flat || (flat.status !== 'AVAILABLE' && String(flat.reservedWeddingId ?? '') !== wedding.id))) {
       throw new ConflictException({ code: 'FLAT_UNAVAILABLE', message: 'That flat is not available. Choose another one.' });
     }
     const contactMobile = toE164(input.contactMobile, this.env.DEFAULT_PHONE_COUNTRY);
@@ -134,16 +178,21 @@ export class ApprovalsService {
           city: input.city ?? null,
           weddingDate: input.weddingDate ?? null,
           coverPhotoUrl: input.coverPhotoUrl || null,
+          videoInviteUrl: input.videoInviteUrl || null,
           cardImageUrl: input.cardImageUrl || null,
           contactMobile,
-          propertyName: flat.name,
-          propertyLocation: flat.location,
-          totalSft: flat.totalSft,
-          ratePerSftPaise: flat.pricePerSftPaise,
-          brickRatio: flat.brickRatio,
-          minGiftPaise: flat.minGiftPaise,
-          targetAmountPaise: flat.targetAmountPaise,
-          flatId: flat._id,
+          ...(flat
+            ? {
+                propertyName: flat.name,
+                propertyLocation: flat.location,
+                totalSft: flat.totalSft,
+                ratePerSftPaise: flat.pricePerSftPaise,
+                brickRatio: flat.brickRatio,
+                minGiftPaise: flat.minGiftPaise,
+                targetAmountPaise: flat.targetAmountPaise,
+                flatId: flat._id,
+              }
+            : {}),
           approvalStatus: 'PENDING',
           approvalNote: null,
         },
@@ -162,13 +211,13 @@ export class ApprovalsService {
     return Promise.all(weddings.map((wedding) => this.detail(wedding)));
   }
 
-  async decide(admin: AuthUser, weddingId: string, decision: 'APPROVED' | 'REJECTED' | 'CHANGES_REQUESTED', reason?: string) {
+  async decide(admin: AuthUser, weddingId: string, decision: 'APPROVED' | 'REJECTED' | 'CHANGES_REQUESTED', reason?: string, flatId?: string) {
     const wedding = await WeddingModel.findById(weddingId);
     if (!wedding) throw new NotFoundException('Wedding not found');
     if (wedding.approvalStatus === 'APPROVED' || wedding.approvalStatus === 'REJECTED') {
       throw new ConflictException({ code: 'ALREADY_DECIDED', message: 'This registration has already been decided' });
     }
-    if (decision === 'APPROVED') await this.approve(admin, wedding);
+    if (decision === 'APPROVED') await this.approve(admin, wedding, flatId);
     else {
       await WeddingModel.updateOne({ _id: wedding._id }, { $set: { approvalStatus: decision, approvalNote: reason ?? null } });
     }
@@ -221,6 +270,7 @@ export class ApprovalsService {
       brideName: wedding.brideName,
       groomName: wedding.groomName,
       coverPhotoUrl: wedding.coverPhotoUrl,
+      videoInviteUrl: wedding.videoInviteUrl,
       cardImageUrl: wedding.cardImageUrl,
       city: wedding.city,
       weddingDate: wedding.weddingDate,
@@ -228,9 +278,10 @@ export class ApprovalsService {
     };
   }
 
-  private async approve(admin: AuthUser, wedding: WeddingDoc) {
-    if (!wedding.flatId) throw new BadRequestException('This registration has no flat selected');
-    const flat = await FlatModel.findById(wedding.flatId);
+  private async approve(admin: AuthUser, wedding: WeddingDoc, assignedFlatId?: string) {
+    const targetFlatId = assignedFlatId ?? wedding.flatId;
+    if (!targetFlatId) throw new BadRequestException('Select a flat to assign before approving');
+    const flat = await FlatModel.findById(targetFlatId);
     if (!flat || flat.status === 'ARCHIVED') throw new ConflictException({ code: 'FLAT_UNAVAILABLE', message: 'The selected flat is no longer available' });
     if (flat.status === 'RESERVED' && String(flat.reservedWeddingId) !== wedding.id) {
       throw new ConflictException({ code: 'FLAT_RESERVED', message: 'Another wedding already reserved this flat' });
@@ -257,6 +308,7 @@ export class ApprovalsService {
             approvalStatus: 'APPROVED',
             approvalNote: null,
             linkVisibility: 'PUBLIC',
+            flatId: flat._id,
             totalSft: flat.totalSft,
             ratePerSftPaise: flat.pricePerSftPaise,
             brickRatio: flat.brickRatio,
@@ -306,19 +358,30 @@ export class ApprovalsService {
 
   private async writeCeremonies(weddingId: string, ceremonies: CeremonyDraft[]) {
     await CeremonyModel.insertMany(
-      ceremonies.map((ceremony, sortOrder) => ({
-        weddingId,
-        title: ceremony.title,
-        description: ceremony.description ?? null,
-        startsAt: ceremony.startsAt,
-        endsAt: ceremony.endsAt ?? null,
-        venueName: ceremony.venueName,
-        venueAddress: ceremony.venueAddress ?? null,
-        venueMapsUrl: ceremony.venueMapsUrl || null,
-        dressCode: ceremony.dressCode ?? null,
-        coverImageUrl: ceremony.coverImageUrl || null,
-        sortOrder,
-      })),
+      ceremonies.map((ceremony, sortOrder) => {
+        const lat = ceremony.venueLat ?? null;
+        const lng = ceremony.venueLng ?? null;
+        const mapsUrl =
+          ceremony.venueMapsUrl ||
+          (lat !== null && lng !== null ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}` : null);
+        const images = ceremony.images?.filter(Boolean) ?? [];
+        return {
+          weddingId,
+          title: ceremony.title,
+          description: ceremony.description ?? null,
+          startsAt: ceremony.startsAt,
+          endsAt: ceremony.endsAt ?? null,
+          venueName: ceremony.venueName,
+          venueAddress: ceremony.venueAddress ?? null,
+          venueMapsUrl: mapsUrl,
+          venueLat: lat,
+          venueLng: lng,
+          dressCode: ceremony.dressCode ?? null,
+          coverImageUrl: ceremony.coverImageUrl || images[0] || null,
+          images,
+          sortOrder,
+        };
+      }),
     );
   }
 
@@ -348,10 +411,13 @@ export class ApprovalsService {
       city: wedding.city,
       weddingDate: wedding.weddingDate,
       coverPhotoUrl: wedding.coverPhotoUrl,
+      videoInviteUrl: wedding.videoInviteUrl,
       cardImageUrl: wedding.cardImageUrl,
       contactMobile: wedding.contactMobile,
       approvalStatus: wedding.approvalStatus,
       approvalNote: wedding.approvalNote,
+      createdAt: wedding.createdAt,
+      updatedAt: wedding.updatedAt,
       linkVisibility: wedding.linkVisibility,
       kycStatus: wedding.kycStatus,
       kycLegalName: wedding.kycLegalName,
@@ -369,8 +435,11 @@ export class ApprovalsService {
         venueName: ceremony.venueName,
         venueAddress: ceremony.venueAddress,
         venueMapsUrl: ceremony.venueMapsUrl,
+        venueLat: ceremony.venueLat ?? null,
+        venueLng: ceremony.venueLng ?? null,
         dressCode: ceremony.dressCode,
         coverImageUrl: ceremony.coverImageUrl,
+        images: ceremony.images ?? [],
       })),
     };
   }

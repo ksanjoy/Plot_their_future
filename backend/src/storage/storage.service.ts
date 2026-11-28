@@ -9,11 +9,13 @@ const EXT_BY_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+  'application/pdf': 'pdf',
   'video/mp4': 'mp4',
   'video/webm': 'webm',
+  'video/quicktime': 'mov',
 };
 
-export const KEY_REGEX = /^[a-z0-9-]+\.(jpg|png|webp|mp4|webm)$/;
+export const KEY_REGEX = /^[a-z0-9-]+\.(jpg|png|webp|pdf|mp4|webm|mov)$/;
 
 @Injectable()
 export class StorageService {

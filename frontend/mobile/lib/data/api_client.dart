@@ -68,6 +68,10 @@ class TokenStore {
   Future<bool> introSeen() async => (await _storage.read(key: 'ptf.intro')) == '1';
 
   Future<void> markIntroSeen() => _storage.write(key: 'ptf.intro', value: '1');
+
+  Future<bool> permissionsSeen() async => (await _storage.read(key: 'ptf.permissions')) == '1';
+
+  Future<void> markPermissionsSeen() => _storage.write(key: 'ptf.permissions', value: '1');
 }
 
 /// Dio client that attaches the bearer token and transparently rotates the

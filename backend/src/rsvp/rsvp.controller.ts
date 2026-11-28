@@ -28,7 +28,7 @@ const rsvpSchema = z.object({
     )
     .max(20)
     .optional(),
-  occupation: z.string().trim().min(1).max(80).optional(),
+  occupation: z.string().trim().max(80).optional(),
   allergies: text(200),
   arrivalMode: z.enum(['FLIGHT', 'TRAIN', 'ROAD', 'LOCAL']).nullish(),
   arrivalDetails: text(120),

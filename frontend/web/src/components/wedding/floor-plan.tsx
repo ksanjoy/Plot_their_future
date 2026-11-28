@@ -3,6 +3,7 @@
 import { Bath, Bed, BedDouble, CookingPot, Sofa, Sun, Home } from "lucide-react";
 import type { RoomState } from "@/lib/types";
 import { ProgressBar } from "../ui";
+import { ArchitecturalFloorPlan } from "./architectural-floor-plan";
 
 const ICONS: Record<string, typeof Home> = {
   weekend: Sofa,
@@ -53,7 +54,29 @@ export function FloorPlan({
   compact?: boolean;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="space-y-4">
+      {!compact && (
+        <ArchitecturalFloorPlan
+          title="Floor Plan Visualizer"
+          subtitle="Tap any room on the floor plan to gift square feet toward their future home"
+          rooms={rooms.map((r) => ({
+            key: r.key,
+            name: r.name,
+            sft: r.sft,
+            fundedSft: r.fundedSft,
+            heldSft: r.heldSft,
+            cells: r.cells,
+            donors: r.donors,
+            startIndex: r.startIndex,
+          }))}
+          selectedKey={selectedKey}
+          onSelect={(archRoom) => {
+            const found = rooms.find((r) => r.key === archRoom.key);
+            if (found && onSelect) onSelect(found);
+          }}
+        />
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {rooms.map((room) => {
         const full = room.openSft <= 0;
         const selected = selectedKey === room.key;
@@ -100,6 +123,7 @@ export function FloorPlan({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

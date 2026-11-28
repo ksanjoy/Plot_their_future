@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ADMIN_ROLES, WeddingAccessService } from '../access/wedding-access.service.js';
 import { CurrentUser, Public, type AuthUser } from '../common/auth.js';
 import { objectId } from '../common/id.js';
+import type { UploadedFileData } from '../common/upload.js';
 import { SLUG_REGEX } from '../common/utils/format.js';
 import { InjectEnv, type Env } from '../config/config.module.js';
 import { InvitationModel, RsvpModel } from '../models/schemas.js';
@@ -29,7 +31,10 @@ const areaSchema = z.object({
 const flatSchema = z.object({
   name: z.string().trim().min(1).max(120),
   projectName: z.string().trim().max(120).nullish(),
-  location: z.string().trim().min(1).max(160),
+  location: z.string().trim().min(1).max(300),
+  locationLat: z.number().min(-90).max(90).nullish(),
+  locationLng: z.number().min(-180).max(180).nullish(),
+  locationMapsUrl: z.string().trim().max(500).nullish(),
   description: z.string().trim().max(2000).nullish(),
   flatType: z.string().trim().min(1).max(40),
   pricePerSft: z.number().int().min(1).max(100_000),
@@ -51,8 +56,11 @@ const ceremonySchema = z.object({
   venueName: z.string().trim().min(1).max(120),
   venueAddress: z.string().trim().max(300).nullish(),
   venueMapsUrl: z.string().trim().max(500).nullish(),
+  venueLat: z.number().min(-90).max(90).nullish(),
+  venueLng: z.number().min(-180).max(180).nullish(),
   dressCode: z.string().trim().max(80).nullish(),
   coverImageUrl: z.string().trim().max(500).nullish(),
+  images: z.array(z.string().trim().max(500)).max(6).optional(),
 });
 const registrationSchema = z.object({
   brideName: z.string().trim().min(1).max(50),
@@ -62,6 +70,7 @@ const registrationSchema = z.object({
   weddingDate: z.coerce.date().nullish(),
   contactMobile: z.string().min(6).max(20),
   coverPhotoUrl: z.string().trim().max(500).nullish(),
+  videoInviteUrl: z.string().trim().max(500).nullish(),
   cardImageUrl: z.string().trim().max(500).nullish(),
   flatId: objectId.nullish(),
   slug: z.string().regex(SLUG_REGEX).min(3).max(60).optional(),
@@ -71,6 +80,7 @@ const decisionSchema = z
   .object({
     decision: z.enum(['APPROVED', 'REJECTED', 'CHANGES_REQUESTED']),
     reason: z.string().trim().max(500).optional(),
+    flatId: objectId.optional(),
   })
   .refine((value) => value.decision === 'APPROVED' || (value.reason?.length ?? 0) >= 3, { path: ['reason'], message: 'A reason is required' });
 const contentSchema = z.object({
@@ -167,6 +177,15 @@ export class PlatformController {
   }
 
   @ApiBearerAuth()
+  @Post('weddings/registrations/extract-invitation')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 15 * 1024 * 1024 } }))
+  extractInvitation(@UploadedFile() file?: UploadedFileData) {
+    if (!file) throw new BadRequestException('Attach an invitation file in the "file" field');
+    return this.approvals.extractInvitation(file);
+  }
+
+  @ApiBearerAuth()
   @Post('weddings/registrations')
   register(@CurrentUser() user: AuthUser, @Body({ schema: registrationSchema }) body: RegistrationInput) {
     return this.approvals.register(user, body);
@@ -193,7 +212,7 @@ export class PlatformController {
     @Body({ schema: decisionSchema }) body: z.infer<typeof decisionSchema>,
   ) {
     assertPlatform(user);
-    return this.approvals.decide(user, weddingId, body.decision, body.reason);
+    return this.approvals.decide(user, weddingId, body.decision, body.reason, body.flatId);
   }
 
   @ApiBearerAuth()
