@@ -11,6 +11,11 @@ export const metadata: Metadata = {
   title: { default: "PlotTheirFuture • Gift a Square Foot", template: "%s • PlotTheirFuture" },
   description:
     "Skip the boxed gifts, gift a square foot! Private wedding microsites with RSVPs, WhatsApp invitations and an escrow-backed home registry.",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = { themeColor: "#731328" };

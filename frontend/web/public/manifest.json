@@ -1,0 +1,38 @@
+{
+  "name": "Plot Their Future",
+  "short_name": "PlotTheirFuture",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDF0D6",
+  "theme_color": "#731328",
+  "description": "Skip the boxed gifts, gift a square foot! Private wedding microsites with RSVPs, WhatsApp invitations and an escrow-backed home registry.",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "type": "image/x-icon",
+      "sizes": "16x16 32x32"
+    },
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    },
+    {
+      "src": "/icon-192-maskable.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512-maskable.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ]
+}
