@@ -92,6 +92,7 @@ class ApiClient {
         )) {
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
+        options.baseUrl = AppConfig.apiBase;
         final token = tokens.access;
         if (token != null && options.extra['auth'] != false) {
           options.headers['Authorization'] = 'Bearer $token';
