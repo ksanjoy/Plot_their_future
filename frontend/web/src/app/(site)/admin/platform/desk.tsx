@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Plus, Search, Trash2 } from "lucide-react";
+import { Heart, MapPin, Plus, Search, Shield, Trash2, User as UserIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { OsmLocationPicker } from "@/components/osm-location-picker";
 import { RequireAuth } from "@/components/require-auth";
@@ -11,7 +12,7 @@ import { endpoints } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatInr } from "@/lib/format";
 
-const TABS = ["Approvals", "Flats", "Gifts", "Users", "Content", "Analytics", "Complaints"] as const;
+const TABS = ["Approvals", "Flats", "Users"] as const;
 
 function Desk() {
   const { user } = useAuth();
@@ -27,15 +28,18 @@ function Desk() {
           </button>
         ))}
       </div>
-      <div className="mt-6">{tab === "Approvals" ? <Approvals /> : tab === "Flats" ? <Flats /> : tab === "Gifts" ? <Gifts /> : tab === "Users" ? <Users /> : tab === "Content" ? <Content /> : tab === "Analytics" ? <Analytics /> : <Complaints />}</div>
+      <div className="mt-6">
+        {tab === "Approvals" ? <Approvals /> : tab === "Flats" ? <Flats /> : <Users />}
+      </div>
     </div>
   );
 }
 
 function Approvals() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["approvals"], queryFn: endpoints.approvals });
-  const flatsQ = useQuery({ queryKey: ["admin-flats"], queryFn: endpoints.adminFlats });
+  const [approvalFilter, setApprovalFilter] = useState<"ALL" | "PENDING" | "APPROVED">("ALL");
+  const q = useQuery({ queryKey: ["approvals"], queryFn: () => endpoints.approvals("ALL") });
+  const flatsQ = useQuery({ queryKey: ["admin-flats"], queryFn: () => endpoints.adminFlats() });
   const availableFlats = (flatsQ.data ?? []).filter((f) => f.status === "AVAILABLE");
   const [selectedFlats, setSelectedFlats] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
@@ -49,8 +53,22 @@ function Approvals() {
     },
   });
 
+  const removeWedding = useMutation({
+    mutationFn: (weddingId: string) => endpoints.deleteWedding(weddingId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["approvals"] });
+      void qc.invalidateQueries({ queryKey: ["admin-flats"] });
+    },
+  });
+
   const term = search.trim().toLowerCase();
   const filtered = (q.data ?? []).filter((row) => {
+    if (approvalFilter === "PENDING" && row.approvalStatus !== "PENDING" && row.approvalStatus !== "CHANGES_REQUESTED") {
+      return false;
+    }
+    if (approvalFilter === "APPROVED" && row.approvalStatus !== "APPROVED") {
+      return false;
+    }
     if (!term) return true;
     return [
       row.brideName,
@@ -66,19 +84,52 @@ function Approvals() {
       .includes(term);
   });
 
+  const allCount = q.data?.length ?? 0;
+  const pendingCount = (q.data ?? []).filter((r) => r.approvalStatus === "PENDING" || r.approvalStatus === "CHANGES_REQUESTED").length;
+  const approvedCount = (q.data ?? []).filter((r) => r.approvalStatus === "APPROVED").length;
+
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`chip ${approvalFilter === "ALL" ? "chip-active" : ""}`}
+            onClick={() => setApprovalFilter("ALL")}
+          >
+            All Registrations ({allCount})
+          </button>
+          <button
+            type="button"
+            className={`chip ${approvalFilter === "PENDING" ? "chip-active" : ""}`}
+            onClick={() => setApprovalFilter("PENDING")}
+          >
+            Pending Approvals ({pendingCount})
+          </button>
+          <button
+            type="button"
+            className={`chip ${approvalFilter === "APPROVED" ? "chip-active" : ""}`}
+            onClick={() => setApprovalFilter("APPROVED")}
+          >
+            Approved Weddings ({approvedCount})
+          </button>
+        </div>
+        <Link href="/register" className="btn-primary flex items-center gap-1.5 !py-1.5 text-xs">
+          <Plus size={14} /> Register a Wedding
+        </Link>
+      </div>
+
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-maroon/50" />
         <input
           className="input pl-9"
-          placeholder="Search pending registrations by couple name, city, phone, slug, or venue…"
+          placeholder="Search registrations by couple name, city, phone, slug, or venue…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
       {filtered.map((row) => {
-        const assignedFlatId = selectedFlats[row.id] ?? row.flat?.id ?? availableFlats[0]?.id ?? "";
+        const assignedFlatId = selectedFlats[row.id] ?? "";
         const isCardPdf = row.cardImageUrl?.toLowerCase().endsWith(".pdf");
         return (
           <article key={row.id} className="card space-y-4 p-5">
@@ -197,59 +248,122 @@ function Approvals() {
               </div>
             )}
 
-            <div className="rounded-xl border border-maroon/15 bg-white/60 p-3">
-              <label className="label">Assign Flat for Registry</label>
-              <select
-                className="input mt-1"
-                value={assignedFlatId}
-                onChange={(e) => setSelectedFlats((prev) => ({ ...prev, [row.id]: e.target.value }))}
-              >
-                {row.flat && row.flat.status !== "AVAILABLE" && (
-                  <option value={row.flat.id}>
-                    {row.flat.name} ({row.flat.location}) — {row.flat.totalSft} sq.ft.
-                  </option>
-                )}
-                {availableFlats.map((flat) => (
-                  <option key={flat.id} value={flat.id}>
-                    {flat.name} ({flat.location}) — {flat.totalSft} sq.ft. • {formatInr(flat.pricePerSftPaise)}/sq.ft.
-                  </option>
-                ))}
-                {!availableFlats.length && !row.flat && (
-                  <option value="">No available flats — register one in the Flats tab</option>
-                )}
-              </select>
-            </div>
+            {row.approvalStatus === "APPROVED" ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/40 bg-gold/15 p-3.5 text-xs text-maroon">
+                <div>
+                  <p className="font-semibold text-sm">
+                    🏠 Allocated Flat: {row.flat ? `${row.flat.name} (${row.flat.location}) — ${row.flat.totalSft} sq.ft.` : "Custom Flat Layout"}
+                  </p>
+                  <p className="text-muted mt-0.5">Status: Approved &amp; Live on Platform</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href={`/w/${row.slug}`} target="_blank" className="btn-ghost !py-1 text-xs">
+                    View Microsite
+                  </Link>
+                  <Link href={`/admin/${row.slug}`} className="btn-primary !py-1 text-xs">
+                    Open Console
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn-ghost !py-1 text-xs text-red-700 hover:bg-red-50 hover:border-red-300"
+                    disabled={removeWedding.isPending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Permanently delete approved wedding "${row.brideName} & ${row.groomName}" (${row.slug})?\n\nThis will remove the celebration, its guest registry, and release any allocated flat back to available inventory. This action cannot be undone.`
+                        )
+                      ) {
+                        removeWedding.mutate(row.id);
+                      }
+                    }}
+                  >
+                    {removeWedding.isPending ? "Deleting…" : "Delete Wedding"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="rounded-xl border border-maroon/15 bg-white/60 p-3">
+                  <label className="label">Assign Flat for Registry *</label>
+                  <select
+                    className="input mt-1"
+                    value={assignedFlatId}
+                    onChange={(e) => setSelectedFlats((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                  >
+                    <option value="">-- Select a flat to assign --</option>
+                    {availableFlats.map((flat) => (
+                      <option key={flat.id} value={flat.id}>
+                        {flat.name} ({flat.location}) — {flat.totalSft} sq.ft. • {formatInr(flat.pricePerSftPaise)}/sq.ft.
+                      </option>
+                    ))}
+                    {!availableFlats.length && (
+                      <option value="" disabled>No available flats — register one in the Flats tab</option>
+                    )}
+                  </select>
+                  {!assignedFlatId && (
+                    <p className="mt-1 text-[11px] text-maroon/70">
+                      Please select an available flat before approving.
+                    </p>
+                  )}
+                </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                className="btn-primary !py-1.5"
-                disabled={decide.isPending || !assignedFlatId}
-                onClick={() => decide.mutate({ id: row.id, decision: "APPROVED", flatId: assignedFlatId })}
-              >
-                Assign Flat &amp; Approve
-              </button>
-              <button
-                className="btn-ghost !py-1.5"
-                disabled={decide.isPending}
-                onClick={() => decide.mutate({ id: row.id, decision: "CHANGES_REQUESTED", reason: prompt("What should change?") || "Please update the details" })}
-              >
-                Request changes
-              </button>
-              <button
-                className="btn-ghost !py-1.5"
-                disabled={decide.isPending}
-                onClick={() => decide.mutate({ id: row.id, decision: "REJECTED", reason: prompt("Reason?") || "Not approved" })}
-              >
-                Reject
-              </button>
-            </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className="btn-primary !py-1.5"
+                    disabled={decide.isPending || !assignedFlatId}
+                    onClick={() => decide.mutate({ id: row.id, decision: "APPROVED", flatId: assignedFlatId })}
+                  >
+                    Assign Flat &amp; Approve
+                  </button>
+                  <button
+                    className="btn-ghost !py-1.5"
+                    disabled={decide.isPending}
+                    onClick={() => decide.mutate({ id: row.id, decision: "CHANGES_REQUESTED", reason: prompt("What should change?") || "Please update the details" })}
+                  >
+                    Request changes
+                  </button>
+                  <button
+                    className="btn-ghost !py-1.5"
+                    disabled={decide.isPending}
+                    onClick={() => decide.mutate({ id: row.id, decision: "REJECTED", reason: prompt("Reason?") || "Not approved" })}
+                  >
+                    Reject
+                  </button>
+                  <button
+                    className="btn-ghost !py-1.5 text-red-700 hover:bg-red-50 hover:border-red-300"
+                    disabled={removeWedding.isPending || decide.isPending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Permanently delete registration for "${row.brideName} & ${row.groomName}" (${row.slug})? This action cannot be undone.`
+                        )
+                      ) {
+                        removeWedding.mutate(row.id);
+                      }
+                    }}
+                  >
+                    {removeWedding.isPending ? "Deleting…" : "Delete"}
+                  </button>
+                </div>
+              </>
+            )}
           </article>
         );
       })}
       {q.isSuccess && !filtered.length && (
-        <p className="text-sm text-muted">
-          {term ? "No matching registrations found." : "No registrations waiting for approval."}
-        </p>
+        <div className="card space-y-3 p-8 text-center">
+          <p className="font-semibold text-maroon">
+            {term ? "No matching registrations found." : "No registrations waiting for approval."}
+          </p>
+          <p className="mx-auto max-w-md text-xs text-muted">
+            Couples submit their wedding invitation and ceremonies using the registration wizard, or you can register a celebration directly.
+          </p>
+          <div className="pt-1">
+            <Link href="/register" className="btn-primary inline-flex items-center gap-1.5 !py-2 text-xs">
+              <Plus size={14} /> Register a Wedding
+            </Link>
+          </div>
+        </div>
       )}
       {decide.isError && <p className="text-sm text-maroon">{errorMessage(decide.error)}</p>}
     </div>
@@ -309,7 +423,7 @@ function computeLayoutBoxes(areas: AreaDraft[]) {
 
 function Flats() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["admin-flats"], queryFn: endpoints.adminFlats });
+  const q = useQuery({ queryKey: ["admin-flats"], queryFn: () => endpoints.adminFlats() });
   const [name, setName] = useState("");
   const [projectName, setProjectName] = useState("");
   const [location, setLocation] = useState("");
@@ -319,10 +433,28 @@ function Flats() {
   const [showMap, setShowMap] = useState(false);
   const [editingFlatId, setEditingFlatId] = useState<string | null>(null);
   const [flatType, setFlatType] = useState("2 BHK");
+  const [flatStatus, setFlatStatus] = useState<"AVAILABLE" | "RESERVED">("AVAILABLE");
+  const [flatFilter, setFlatFilter] = useState<"ALL" | "AVAILABLE" | "RESERVED">("ALL");
   const [flatSearch, setFlatSearch] = useState("");
   const [pricePerSft, setPricePerSft] = useState(4500);
   const [brickRatio, setBrickRatio] = useState(10);
   const [customTarget, setCustomTarget] = useState<number | null>(null);
+
+  const release = useMutation({
+    mutationFn: (flatId: string) => endpoints.releaseFlat(flatId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin-flats"] });
+    },
+  });
+
+  const removeFlat = useMutation({
+    mutationFn: (flatId: string) => endpoints.deleteFlat(flatId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin-flats"] });
+      void qc.invalidateQueries({ queryKey: ["approvals"] });
+      resetForm();
+    },
+  });
   const [areas, setAreas] = useState<AreaDraft[]>([
     { id: "a1", name: "Living Room", sft: 350, icon: "weekend" },
     { id: "a2", name: "Master Bedroom", sft: 240, icon: "king_bed" },
@@ -331,6 +463,10 @@ function Flats() {
     { id: "a5", name: "Balcony", sft: 80, icon: "balcony" },
     { id: "a6", name: "Parking Area", sft: 140, icon: "local_parking" },
   ]);
+
+  const totalCount = q.data?.length ?? 0;
+  const availableCount = (q.data ?? []).filter((f) => f.status === "AVAILABLE").length;
+  const reservedCount = (q.data ?? []).filter((f) => f.status === "RESERVED").length;
 
   const totalSft = areas.reduce((sum, a) => sum + (Number(a.sft) || 0), 0);
   const totalValue = totalSft * pricePerSft;
@@ -356,6 +492,7 @@ function Flats() {
     setLocationLng(undefined);
     setLocationMapsUrl(undefined);
     setFlatType("2 BHK");
+    setFlatStatus("AVAILABLE");
     setPricePerSft(4500);
     setBrickRatio(10);
     setCustomTarget(null);
@@ -378,6 +515,7 @@ function Flats() {
     setLocationLng(flat.locationLng ?? undefined);
     setLocationMapsUrl(flat.locationMapsUrl ?? undefined);
     setFlatType(flat.flatType);
+    setFlatStatus(flat.status === "AVAILABLE" ? "AVAILABLE" : "RESERVED");
     setPricePerSft(Math.max(1, Math.round(flat.pricePerSftPaise / 100)));
     setBrickRatio(Math.max(1, flat.brickRatio || 10));
     setCustomTarget(Math.max(1, Math.round(flat.targetAmountPaise / 100)));
@@ -390,7 +528,8 @@ function Flats() {
 
   const create = useMutation({
     mutationFn: () => {
-      const payload = {
+      const isReserved = q.data?.find((f) => f.id === editingFlatId)?.status === "RESERVED";
+      const payload: Record<string, unknown> = {
         name: name.trim(),
         projectName: projectName.trim() || undefined,
         location: location.trim(),
@@ -398,10 +537,13 @@ function Flats() {
         locationLng,
         locationMapsUrl,
         flatType: flatType.trim(),
+        status: flatStatus,
         pricePerSft,
         brickRatio,
         targetAmount: Math.max(1, targetAmount),
-        areas: layoutBoxes.map((a) => ({
+      };
+      if (!isReserved) {
+        payload.areas = layoutBoxes.map((a) => ({
           name: a.name.trim(),
           sft: Math.max(1, Math.round(a.sft)),
           icon: a.icon,
@@ -409,8 +551,8 @@ function Flats() {
           y: a.y,
           w: a.w,
           h: a.h,
-        })),
-      };
+        }));
+      }
       return editingFlatId ? endpoints.updateFlat(editingFlatId, payload) : endpoints.createFlat(payload);
     },
     onSuccess: () => {
@@ -437,9 +579,27 @@ function Flats() {
             <p className="text-xs text-muted">Configure the flat details, map location, rooms/areas, and sq.ft. / brick pricing.</p>
           </div>
           {editingFlatId && (
-            <button type="button" onClick={resetForm} className="btn-ghost !py-1 text-xs">
-              Cancel Edit
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="btn-ghost !py-1 text-xs text-red-700 hover:bg-red-50 hover:border-red-300"
+                disabled={removeFlat.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Permanently delete flat "${name || "this flat"}"?\n\nThis will remove the flat and its room layout.`
+                    )
+                  ) {
+                    removeFlat.mutate(editingFlatId);
+                  }
+                }}
+              >
+                {removeFlat.isPending ? "Deleting…" : "Delete Flat"}
+              </button>
+              <button type="button" onClick={resetForm} className="btn-ghost !py-1 text-xs">
+                Cancel Edit
+              </button>
+            </div>
           )}
         </div>
 
@@ -467,21 +627,48 @@ function Flats() {
           </div>
         </Field>
 
-        <div>
-          <label className="label">Flat Type (select or edit) *</label>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {FLAT_TYPE_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setFlatType(preset)}
-                className={`chip ${flatType === preset ? "chip-active" : ""}`}
-              >
-                {preset}
-              </button>
-            ))}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="label">Flat Type (select or edit) *</label>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {FLAT_TYPE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setFlatType(preset)}
+                  className={`chip ${flatType === preset ? "chip-active" : ""}`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            <input className="input mt-2" value={flatType} onChange={(e) => setFlatType(e.target.value)} placeholder="e.g. 3 BHK Luxury" required />
           </div>
-          <input className="input mt-2" value={flatType} onChange={(e) => setFlatType(e.target.value)} placeholder="e.g. 3 BHK Luxury" required />
+
+          <div>
+            <label className="label">Flat Availability Status *</label>
+            <div className="mt-1 flex gap-2">
+              <button
+                type="button"
+                className={`chip flex-1 justify-center text-xs ${flatStatus === "AVAILABLE" ? "chip-active" : ""}`}
+                onClick={() => setFlatStatus("AVAILABLE")}
+              >
+                Registered &amp; Available
+              </button>
+              <button
+                type="button"
+                className={`chip flex-1 justify-center text-xs ${flatStatus === "RESERVED" ? "chip-active" : ""}`}
+                onClick={() => setFlatStatus("RESERVED")}
+              >
+                Approved &amp; Reserved
+              </button>
+            </div>
+            <p className="mt-2 text-[11px] text-muted">
+              {flatStatus === "AVAILABLE"
+                ? "Available flats can be selected and assigned to couples in Approvals."
+                : "Reserved flats are locked for an approved celebration registry."}
+            </p>
+          </div>
         </div>
 
         {/* Rooms & Areas Builder */}
@@ -626,8 +813,36 @@ function Flats() {
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-base font-bold text-maroon">Registered Flats ({q.data?.length ?? 0})</h3>
+          <h3 className="font-display text-base font-bold text-maroon">
+            Flats Registry ({totalCount})
+          </h3>
         </div>
+
+        {/* Filter Pills */}
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            className={`chip ${flatFilter === "ALL" ? "chip-active" : ""}`}
+            onClick={() => setFlatFilter("ALL")}
+          >
+            All Flats ({totalCount})
+          </button>
+          <button
+            type="button"
+            className={`chip ${flatFilter === "AVAILABLE" ? "chip-active" : ""}`}
+            onClick={() => setFlatFilter("AVAILABLE")}
+          >
+            Registered &amp; Available ({availableCount})
+          </button>
+          <button
+            type="button"
+            className={`chip ${flatFilter === "RESERVED" ? "chip-active" : ""}`}
+            onClick={() => setFlatFilter("RESERVED")}
+          >
+            Approved &amp; Reserved ({reservedCount})
+          </button>
+        </div>
+
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-maroon/50" />
           <input
@@ -637,60 +852,192 @@ function Flats() {
             onChange={(e) => setFlatSearch(e.target.value)}
           />
         </div>
+
         <ul className="space-y-3">
           {(q.data ?? [])
             .filter((flat) => {
+              if (flatFilter === "AVAILABLE" && flat.status !== "AVAILABLE") return false;
+              if (flatFilter === "RESERVED" && flat.status !== "RESERVED") return false;
               const t = flatSearch.trim().toLowerCase();
               if (!t) return true;
-              return `${flat.name} ${flat.location} ${flat.flatType} ${flat.status}`.toLowerCase().includes(t);
+              return `${flat.name} ${flat.projectName ?? ""} ${flat.location} ${flat.flatType} ${flat.status} ${flat.reservedWedding?.brideName ?? ""} ${flat.reservedWedding?.groomName ?? ""}`
+                .toLowerCase()
+                .includes(t);
             })
             .map((flat) => {
-            const perBrick = flat.brickRatio > 0 ? flat.pricePerSftPaise / flat.brickRatio : 0;
-            const isSelected = editingFlatId === flat.id;
-            const flatBoxes = computeLayoutBoxes(
-              flat.areas.map((a) => ({ id: a.id, name: a.name, sft: a.sft, icon: a.icon ?? "home" })),
-            );
-            return (
-              <li
-                key={flat.id}
-                onClick={() => loadFlatForEdit(flat)}
-                className={`card cursor-pointer space-y-2.5 p-4 text-sm transition hover:border-maroon ${
-                  isSelected ? "border-2 border-maroon bg-gold/10" : ""
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-maroon">{flat.name}</p>
-                    <p className="text-xs text-muted">{flat.flatType} • {flat.location}</p>
+              const perBrick = flat.brickRatio > 0 ? flat.pricePerSftPaise / flat.brickRatio : 0;
+              const isSelected = editingFlatId === flat.id;
+              const flatBoxes = computeLayoutBoxes(
+                flat.areas.map((a) => ({ id: a.id, name: a.name, sft: a.sft, icon: a.icon ?? "home" })),
+              );
+              const isReserved = flat.status === "RESERVED";
+              return (
+                <li
+                  key={flat.id}
+                  onClick={() => loadFlatForEdit(flat)}
+                  className={`card cursor-pointer space-y-3 p-4 text-sm transition hover:border-maroon ${
+                    isSelected ? "border-2 border-maroon bg-gold/10" : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-maroon text-base">{flat.name}</p>
+                      <p className="text-xs text-muted">
+                        {flat.flatType} • {flat.location}
+                        {flat.projectName ? ` • Project: ${flat.projectName}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isReserved ? (
+                        <span className="rounded-full border border-amber-600/30 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                          Approved &amp; Reserved
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-emerald-600/30 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                          Registered &amp; Available
+                        </span>
+                      )}
+                      <span className="text-[11px] font-semibold text-maroon underline">
+                        {isSelected ? "Editing" : "Edit"}
+                      </span>
+                      <button
+                        type="button"
+                        className="rounded p-1 text-muted hover:text-red-700 hover:bg-red-50"
+                        title="Delete flat"
+                        disabled={removeFlat.isPending}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (
+                            window.confirm(
+                              `Permanently delete flat "${flat.name}"?\n\nThis will remove the flat and its room layout.`
+                            )
+                          ) {
+                            removeFlat.mutate(flat.id);
+                          }
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-full border border-maroon/25 bg-gold/25 px-2.5 py-0.5 text-[10px] font-bold uppercase text-maroon">
-                      {flat.status}
-                    </span>
-                    <span className="text-[11px] font-semibold text-maroon underline">
-                      {isSelected ? "Editing" : "Edit"}
-                    </span>
-                  </div>
-                </div>
-                <p className="text-xs font-medium text-maroon">
-                  {flat.totalSft} sq.ft. • {formatInr(flat.pricePerSftPaise)} / sq.ft. • {flat.brickRatio} bricks = 1 sq.ft. ({formatInr(perBrick)}/brick)
-                </p>
-                {flatBoxes.length > 0 && (
-                  <ArchitecturalFloorPlan
-                    title="Floor Plan Layout"
-                    compact
-                    rooms={flatBoxes.map((b) => ({
-                      key: b.id,
-                      name: b.name,
-                      sft: b.sft,
-                      fundedSft: 0,
-                    }))}
-                  />
-                )}
-              </li>
-            );
-          })}
+
+                  <p className="text-xs font-medium text-maroon">
+                    {flat.totalSft} sq.ft. • {formatInr(flat.pricePerSftPaise)} / sq.ft. • {flat.brickRatio} bricks = 1 sq.ft. ({formatInr(perBrick)}/brick)
+                  </p>
+
+                  {isReserved && (
+                    <div
+                      className="rounded-xl border border-gold/40 bg-gold/15 p-3 text-xs text-maroon space-y-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-sm">
+                            💍 Assigned Celebration: {flat.reservedWedding ? `${flat.reservedWedding.brideName} & ${flat.reservedWedding.groomName}` : "Approved Wedding"}
+                          </p>
+                          {flat.reservedWedding?.slug && (
+                            <p className="text-[11px] text-muted mt-0.5">
+                              Slug: <span className="font-mono">{flat.reservedWedding.slug}</span>
+                              {flat.reservedWedding.city ? ` • ${flat.reservedWedding.city}` : ""}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {flat.reservedWedding?.slug && (
+                            <Link
+                              href={`/w/${flat.reservedWedding.slug}`}
+                              target="_blank"
+                              className="btn-ghost !py-1 text-xs"
+                            >
+                              View Microsite
+                            </Link>
+                          )}
+                          <button
+                            type="button"
+                            className="btn-ghost !py-1 text-xs text-maroon hover:border-maroon/30"
+                            disabled={release.isPending}
+                            onClick={() => {
+                              const coupleName = flat.reservedWedding ? `${flat.reservedWedding.brideName} & ${flat.reservedWedding.groomName}` : "assigned celebration";
+                              if (window.confirm(`Release "${flat.name}" from ${coupleName}? It will become available for assignment again.`)) {
+                                release.mutate(flat.id);
+                              }
+                            }}
+                          >
+                            {release.isPending ? "Releasing…" : "Release Flat"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost !py-1 text-xs text-red-700 hover:bg-red-50 hover:border-red-300"
+                            disabled={removeFlat.isPending}
+                            onClick={() => {
+                              const coupleName = flat.reservedWedding ? `${flat.reservedWedding.brideName} & ${flat.reservedWedding.groomName}` : "an approved celebration";
+                              if (window.confirm(`Permanently delete flat "${flat.name}"? It is currently reserved for ${coupleName}.\n\nThis will remove the flat and unbind the celebration.`)) {
+                                removeFlat.mutate(flat.id);
+                              }
+                            }}
+                          >
+                            {removeFlat.isPending ? "Deleting…" : "Delete Flat"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isReserved && (
+                    <div className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-50/50 p-2 text-xs text-emerald-900">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <span>✨</span> Ready for assignment to pending wedding registrations in Approvals.
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-[10px] uppercase tracking-wide text-emerald-700">Available</span>
+                        <button
+                          type="button"
+                          className="btn-ghost !py-0.5 !px-2 text-[11px] text-red-700 hover:bg-red-50 hover:border-red-300"
+                          disabled={removeFlat.isPending}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (window.confirm(`Permanently delete flat "${flat.name}"?\n\nThis will remove the flat and its room layout.`)) {
+                              removeFlat.mutate(flat.id);
+                            }
+                          }}
+                        >
+                          {removeFlat.isPending ? "Deleting…" : "Delete"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {flatBoxes.length > 0 && (
+                    <ArchitecturalFloorPlan
+                      title="Floor Plan Layout"
+                      compact
+                      rooms={flatBoxes.map((b) => ({
+                        key: b.id,
+                        name: b.name,
+                        sft: b.sft,
+                        fundedSft: 0,
+                      }))}
+                    />
+                  )}
+                </li>
+              );
+            })}
         </ul>
+        {(q.data ?? []).length > 0 && (
+          (q.data ?? []).filter((flat) => {
+            if (flatFilter === "AVAILABLE" && flat.status !== "AVAILABLE") return false;
+            if (flatFilter === "RESERVED" && flat.status !== "RESERVED") return false;
+            const t = flatSearch.trim().toLowerCase();
+            if (!t) return true;
+            return `${flat.name} ${flat.projectName ?? ""} ${flat.location} ${flat.flatType} ${flat.status} ${flat.reservedWedding?.brideName ?? ""} ${flat.reservedWedding?.groomName ?? ""}`
+              .toLowerCase()
+              .includes(t);
+          }).length === 0 && (
+            <p className="text-xs text-muted py-4 text-center">
+              No flats match your filter ({flatFilter.toLowerCase()}) or search query.
+            </p>
+          )
+        )}
       </div>
 
       {showMap && (
@@ -726,30 +1073,242 @@ function Gifts() {
 function Users() {
   const qc = useQueryClient();
   const [qtext, setQtext] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"ALL" | "ADMIN" | "COUPLE" | "GUEST">("ALL");
   const q = useQuery({ queryKey: ["admin-users", qtext], queryFn: () => endpoints.adminUsers(qtext || undefined) });
+
   const block = useMutation({
-    mutationFn: (id: string) => endpoints.blockUser(id, prompt("Reason for blocking?") || "Abusive account"),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => endpoints.blockUser(id, reason),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-users"] }),
   });
+
   const unblock = useMutation({
     mutationFn: (id: string) => endpoints.unblockUser(id),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-users"] }),
   });
+
+  const updateRole = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: string }) => endpoints.updateUserRole(id, role),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-users"] }),
+  });
+
+  const allUsers = q.data ?? [];
+  const adminCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "GUEST")) === "ADMIN").length;
+  const coupleCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "GUEST")) === "COUPLE").length;
+  const guestCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "GUEST")) === "GUEST").length;
+
+  const filteredUsers = allUsers.filter((user) => {
+    const userRole = user.role || (user.isPlatformAdmin ? "ADMIN" : "GUEST");
+    if (roleFilter !== "ALL" && userRole !== roleFilter) return false;
+    return true;
+  });
+
   return (
-    <div>
-      <input className="input mb-3 max-w-xs" placeholder="Search name or phone" value={qtext} onChange={(e) => setQtext(e.target.value)} />
-      <ul className="space-y-2 text-sm">
-        {q.data?.map((user) => (
-          <li key={user.id} className="card flex items-center justify-between p-3">
-            <span>{user.name ?? "Unnamed"} • {user.phone} • {user.occupation ?? "—"} {user.blockedAt ? "• blocked" : ""}</span>
-            {user.blockedAt ? (
-              <button className="btn-ghost !py-1" onClick={() => unblock.mutate(user.id)}>Unblock</button>
-            ) : (
-              <button className="btn-ghost !py-1" onClick={() => block.mutate(user.id)}>Block</button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-4">
+      {/* Header with Search and Role Filter Tabs */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            className={`chip ${roleFilter === "ALL" ? "chip-active" : ""}`}
+            onClick={() => setRoleFilter("ALL")}
+          >
+            All Users ({allUsers.length})
+          </button>
+          <button
+            type="button"
+            className={`chip ${roleFilter === "ADMIN" ? "chip-active" : ""}`}
+            onClick={() => setRoleFilter("ADMIN")}
+          >
+            Admins ({adminCount})
+          </button>
+          <button
+            type="button"
+            className={`chip ${roleFilter === "COUPLE" ? "chip-active" : ""}`}
+            onClick={() => setRoleFilter("COUPLE")}
+          >
+            Couples ({coupleCount})
+          </button>
+          <button
+            type="button"
+            className={`chip ${roleFilter === "GUEST" ? "chip-active" : ""}`}
+            onClick={() => setRoleFilter("GUEST")}
+          >
+            Guests ({guestCount})
+          </button>
+        </div>
+
+        <div className="relative w-full max-w-xs">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-maroon/50" />
+          <input
+            className="input pl-9"
+            placeholder="Search name, phone, or occupation…"
+            value={qtext}
+            onChange={(e) => setQtext(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Users Table */}
+      <div className="overflow-hidden rounded-2xl border border-maroon/20 bg-cream/30 shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-maroon/15 bg-gold/20 text-xs font-semibold uppercase tracking-wider text-maroon">
+                <th className="py-3.5 pl-4 pr-3">User</th>
+                <th className="px-3 py-3.5">Mobile</th>
+                <th className="px-3 py-3.5">Occupation</th>
+                <th className="px-3 py-3.5">Role</th>
+                <th className="px-3 py-3.5">Status</th>
+                <th className="py-3.5 pr-4 pl-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-maroon/10">
+              {q.isLoading && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-sm text-muted">
+                    Loading users…
+                  </td>
+                </tr>
+              )}
+              {!q.isLoading && filteredUsers.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-sm text-muted">
+                    {qtext || roleFilter !== "ALL"
+                      ? "No users match your search or filter."
+                      : "No users registered yet."}
+                  </td>
+                </tr>
+              )}
+              {filteredUsers.map((user) => {
+                const currentRole = user.role || (user.isPlatformAdmin ? "ADMIN" : "GUEST");
+                const isBlocked = Boolean(user.blockedAt);
+
+                return (
+                  <tr key={user.id} className="transition-colors hover:bg-gold/10">
+                    {/* User Profile */}
+                    <td className="py-3.5 pl-4 pr-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-maroon/10 font-display font-semibold text-maroon">
+                          {(user.name?.[0] || user.phone?.slice(-2) || "U").toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-maroon">
+                            {user.name ?? "Unnamed"}
+                          </p>
+                          <p className="text-xs text-muted">
+                            Joined {new Date(user.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Phone */}
+                    <td className="px-3 py-3.5 font-mono text-xs text-maroon/90 whitespace-nowrap">
+                      {user.phone}
+                    </td>
+
+                    {/* Occupation */}
+                    <td className="px-3 py-3.5 text-xs text-maroon/80">
+                      {user.occupation ?? <span className="text-muted">—</span>}
+                    </td>
+
+                    {/* Role */}
+                    <td className="px-3 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        {currentRole === "ADMIN" && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                            <Shield className="h-3 w-3 text-amber-700" />
+                            ADMIN
+                          </span>
+                        )}
+                        {currentRole === "COUPLE" && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-900">
+                            <Heart className="h-3 w-3 text-rose-700" />
+                            COUPLE
+                          </span>
+                        )}
+                        {currentRole === "GUEST" && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">
+                            <UserIcon className="h-3 w-3 text-stone-500" />
+                            GUEST
+                          </span>
+                        )}
+
+                        <select
+                          className="cursor-pointer rounded-lg border border-maroon/20 bg-cream/50 px-2 py-0.5 text-xs font-medium text-maroon transition-colors hover:border-maroon/40 focus:outline-none focus:ring-1 focus:ring-maroon"
+                          value={currentRole}
+                          disabled={updateRole.isPending}
+                          onChange={(e) => {
+                            const newRole = e.target.value;
+                            if (newRole !== currentRole) {
+                              if (window.confirm(`Change role for ${user.name || user.phone} to ${newRole}?`)) {
+                                updateRole.mutate({ id: user.id, role: newRole });
+                              }
+                            }
+                          }}
+                          title="Change user role"
+                        >
+                          <option value="GUEST">GUEST</option>
+                          <option value="COUPLE">COUPLE</option>
+                          <option value="ADMIN">ADMIN</option>
+                        </select>
+                      </div>
+                    </td>
+
+                    {/* Status */}
+                    <td className="px-3 py-3.5 whitespace-nowrap">
+                      {isBlocked ? (
+                        <div>
+                          <span className="inline-flex items-center rounded-full border border-red-300 bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                            Blocked
+                          </span>
+                          {user.blockedReason && (
+                            <p className="mt-0.5 max-w-[140px] truncate text-[11px] text-muted" title={user.blockedReason}>
+                              {user.blockedReason}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                          Active
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Actions */}
+                    <td className="py-3.5 pr-4 pl-3 text-right whitespace-nowrap">
+                      {isBlocked ? (
+                        <button
+                          type="button"
+                          className="btn-ghost !py-1 !px-2.5 text-xs text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300"
+                          disabled={unblock.isPending}
+                          onClick={() => unblock.mutate(user.id)}
+                        >
+                          {unblock.isPending ? "Unblocking…" : "Unblock"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-ghost !py-1 !px-2.5 text-xs text-red-700 hover:bg-red-50 hover:border-red-300"
+                          disabled={block.isPending}
+                          onClick={() => {
+                            const reason = window.prompt(`Reason for blocking ${user.name || user.phone}?`);
+                            if (reason?.trim()) {
+                              block.mutate({ id: user.id, reason: reason.trim() });
+                            }
+                          }}
+                        >
+                          {block.isPending ? "Blocking…" : "Block"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

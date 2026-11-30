@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { RequireAuth } from "@/components/require-auth";
 import { Badge, EmptyState, ErrorState, Spinner } from "@/components/ui";
 import { endpoints } from "@/lib/api";
@@ -20,9 +22,20 @@ export function AdminHome() {
 
 function WeddingList() {
   const { user } = useAuth();
+  const router = useRouter();
   const q = useQuery({ queryKey: ["my-weddings"], queryFn: endpoints.myWeddings });
   const managed = q.data?.filter((w) => w.role !== "GUEST") ?? [];
   const invited = q.data?.filter((w) => w.role === "GUEST") ?? [];
+
+  useEffect(() => {
+    if (user?.isPlatformAdmin && !q.isPending && managed.length === 0) {
+      router.replace("/admin/platform");
+    }
+  }, [user, q.isPending, managed.length, router]);
+
+  if (user?.isPlatformAdmin && !q.isPending && managed.length === 0) {
+    return <Spinner />;
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">

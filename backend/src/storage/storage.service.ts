@@ -7,9 +7,16 @@ import { InjectEnv, type Env } from '../config/config.module.js';
 
 const EXT_BY_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/pjpeg': 'jpg',
+  'image/jfif': 'jpg',
   'image/png': 'png',
+  'image/x-png': 'png',
   'image/webp': 'webp',
   'application/pdf': 'pdf',
+  'application/x-pdf': 'pdf',
+  'application/acrobat': 'pdf',
+  'text/pdf': 'pdf',
   'video/mp4': 'mp4',
   'video/webm': 'webm',
   'video/quicktime': 'mov',

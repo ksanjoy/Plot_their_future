@@ -9,6 +9,7 @@ import {
   RsvpModel,
   SessionModel,
   UserModel,
+  WeddingMemberModel,
   WeddingModel,
 } from '../models/schemas.js';
 
@@ -19,18 +20,52 @@ export class DirectoryService {
       ? { $or: [{ phone: new RegExp(escapeRegExp(query)) }, { name: new RegExp(escapeRegExp(query), 'i') }, { occupation: new RegExp(escapeRegExp(query), 'i') }] }
       : {};
     const rows = await UserModel.find(filter).sort({ createdAt: -1 }).limit(100).select('-passwordHash');
-    return rows.map((user) => ({
-      id: user.id,
-      phone: user.phone,
-      name: user.name,
-      occupation: user.occupation,
-      email: user.email,
-      isPlatformAdmin: user.isPlatformAdmin,
-      blockedAt: user.blockedAt,
-      blockedReason: user.blockedReason,
-      messageOptOut: user.messageOptOut,
-      createdAt: user.createdAt,
-    }));
+    const userIds = rows.map((u) => u._id);
+    const hostMemberships = await WeddingMemberModel.find({
+      userId: { $in: userIds },
+      role: 'HOST',
+    }).select('userId');
+    const hostUserIds = new Set(hostMemberships.map((m) => m.userId?.toString()));
+
+    return rows.map((user) => {
+      let role: 'ADMIN' | 'COUPLE' | 'GUEST' = user.role as 'ADMIN' | 'COUPLE' | 'GUEST';
+      if (!role) {
+        if (user.isPlatformAdmin) role = 'ADMIN';
+        else if (hostUserIds.has(user._id.toString())) role = 'COUPLE';
+        else role = 'GUEST';
+      }
+      return {
+        id: user.id,
+        phone: user.phone,
+        name: user.name,
+        occupation: user.occupation,
+        email: user.email,
+        isPlatformAdmin: user.isPlatformAdmin,
+        role,
+        blockedAt: user.blockedAt,
+        blockedReason: user.blockedReason,
+        messageOptOut: user.messageOptOut,
+        createdAt: user.createdAt,
+      };
+    });
+  }
+
+  async updateRole(actorId: string, userId: string, role: 'ADMIN' | 'COUPLE' | 'GUEST') {
+    const isPlatformAdmin = role === 'ADMIN';
+    const user = await UserModel.findByIdAndUpdate(
+      userId,
+      { $set: { role, isPlatformAdmin } },
+      { new: true },
+    );
+    if (!user) throw new NotFoundException('User not found');
+    await AuditLogModel.create({
+      actorId,
+      action: 'user.role_change',
+      entityType: 'user',
+      entityId: userId,
+      meta: { role, isPlatformAdmin },
+    });
+    return { id: user.id, role: user.role, isPlatformAdmin: user.isPlatformAdmin };
   }
 
   async block(actorId: string, userId: string, reason: string) {

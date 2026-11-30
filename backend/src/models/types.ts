@@ -56,6 +56,7 @@ export interface User {
   occupation: string | null;
   passwordHash: string | null;
   isPlatformAdmin: boolean;
+  role?: 'ADMIN' | 'COUPLE' | 'GUEST';
   blockedAt: Date | null;
   blockedReason: string | null;
   messageOptOut: boolean;

@@ -8,6 +8,7 @@ import {
   ContributionModel,
   DispatchMessageModel,
   DispatchModel,
+  FlatModel,
   FloorTileModel,
   InvitationCeremonyModel,
   InvitationModel,
@@ -51,10 +52,21 @@ export async function deleteCeremonyCascade(ceremonyId: string, session?: Client
 export async function deleteWeddingCascade(weddingId: string, session?: ClientSession) {
   const id = oid(weddingId);
   const opt = opts(session);
-  const [invitations, dispatches] = await Promise.all([
+  const [wedding, invitations, dispatches] = await Promise.all([
+    WeddingModel.findById(id).select('flatId').session(session ?? null),
     InvitationModel.find({ weddingId: id }).select('_id').session(session ?? null),
     DispatchModel.find({ weddingId: id }).select('_id').session(session ?? null),
   ]);
+  if (wedding) {
+    const flatFilter = wedding.flatId
+      ? { $or: [{ _id: wedding.flatId }, { reservedWeddingId: id }] }
+      : { reservedWeddingId: id };
+    await FlatModel.updateMany(
+      flatFilter,
+      { $set: { status: 'AVAILABLE', reservedWeddingId: null } },
+      opt,
+    );
+  }
   const invitationIds = invitations.map((row) => row._id);
   const dispatchIds = dispatches.map((row) => row._id);
   await DispatchMessageModel.deleteMany(

@@ -603,6 +603,15 @@ export interface FlatListing {
   targetAmountPaise: number;
   minGiftPaise: number;
   status: string;
+  reservedWeddingId?: string | null;
+  reservedWedding?: {
+    id: string;
+    slug: string;
+    brideName: string;
+    groomName: string;
+    city?: string | null;
+    approvalStatus?: string;
+  } | null;
   photos: string[];
   amenities: string[];
   highlights: string[];
@@ -655,6 +664,9 @@ export interface DirectoryUser {
   phone: string;
   name: string | null;
   occupation: string | null;
+  email?: string | null;
+  isPlatformAdmin?: boolean;
+  role?: "ADMIN" | "COUPLE" | "GUEST" | string;
   blockedAt: string | null;
   blockedReason: string | null;
   createdAt: string;

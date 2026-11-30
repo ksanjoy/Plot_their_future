@@ -38,7 +38,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const managesAny = weddings.some((w) => w.role !== "GUEST") || user?.isPlatformAdmin;
+  const isHost = weddings.some((w) => w.role !== "GUEST");
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-ivory/90 backdrop-blur">
@@ -60,7 +60,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-2 md:flex">
           {ready && user ? (
             <>
-              {managesAny && (
+              {isHost && (
                 <Link href="/admin" className="btn-ghost !py-2">
                   <LayoutDashboard size={16} /> Console
                 </Link>
@@ -108,9 +108,14 @@ export function SiteHeader() {
           <div className="mt-2 flex flex-wrap gap-2 border-t border-line pt-3">
             {user ? (
               <>
-                {managesAny && (
+                {isHost && (
                   <Link href="/admin" onClick={() => setOpen(false)} className="btn-ghost">
                     Console
+                  </Link>
+                )}
+                {user.isPlatformAdmin && (
+                  <Link href="/admin/platform" onClick={() => setOpen(false)} className="btn-ghost">
+                    Platform
                   </Link>
                 )}
                 <button

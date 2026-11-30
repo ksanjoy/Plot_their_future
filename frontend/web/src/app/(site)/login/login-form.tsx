@@ -24,7 +24,6 @@ export function LoginForm() {
 
   const [phone, setPhone] = useState(params.get("mode") === "admin" ? "+919000000099" : "");
   const [otp, setOtp] = useState("");
-  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [usePassword, setUsePassword] = useState(false);
   const [request, setRequest] = useState<OtpRequest | null>(null);
@@ -74,7 +73,7 @@ export function LoginForm() {
   });
 
   const verify = useMutation({
-    mutationFn: () => endpoints.verifyOtp(request!.phone, otp, name),
+    mutationFn: () => endpoints.verifyOtp(request!.phone, otp),
     onSuccess: (session) => {
       signIn(session);
       continueTo(session);
@@ -206,9 +205,6 @@ export function LoginForm() {
                   required
                 />
               </div>
-            </Field>
-            <Field label="Your name (optional)" hint="Shown on your gift receipt and blessings.">
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" />
             </Field>
             {verify.isError && <p className="text-sm text-maroon">{errorMessage(verify.error)}</p>}
             <button className="btn-primary w-full" disabled={verify.isPending || otp.length !== 6}>

@@ -1,8 +1,8 @@
 import { Gift, Home as HomeIcon, Lock, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { HeroCta } from "@/components/hero-cta";
 import { SignedInHome } from "@/components/signed-in-home";
-import { CelebrationFeed } from "./celebration-feed";
 
 const STEPS = [
   { icon: MessageCircle, title: "WhatsApp invitation", body: "Every guest gets a private link to the couple's microsite with only the ceremonies they're invited to." },
@@ -29,14 +29,7 @@ export default function HomePage() {
             <p className="mt-5 max-w-xl font-serif text-lg text-white/85 italic">
               Build their first home, one square foot at a time. Private microsites, WhatsApp RSVPs and an escrow-protected home registry for Indian weddings.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/login" className="btn-gold">
-                Open my invitation
-              </Link>
-              <Link href="/admin/new" className="btn border border-white/40 text-white hover:bg-white/10">
-                Create a wedding microsite
-              </Link>
-            </div>
+            <HeroCta />
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/75">
               <span className="flex items-center gap-1.5"><ShieldCheck size={14} className="text-gold-light" /> RBI tripartite escrow</span>
               <span className="flex items-center gap-1.5"><Lock size={14} className="text-gold-light" /> Invite-only privacy</span>
@@ -57,16 +50,6 @@ export default function HomePage() {
       </section>
 
       <SignedInHome />
-
-      <section className="mx-auto w-full max-w-6xl px-4 py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-maroon">Celebrations on PlotTheirFuture</h2>
-            <p className="mt-1 text-sm text-muted">Every wedding is private. Sign in with the mobile number your invitation was sent to and yours unlocks.</p>
-          </div>
-        </div>
-        <CelebrationFeed />
-      </section>
 
       <section className="bg-white/70 py-14">
         <div className="mx-auto max-w-6xl px-4">

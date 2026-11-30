@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -47,7 +47,7 @@ const flatSchema = z.object({
   minGift: z.number().min(0).max(10_00_000).optional(),
   areas: z.array(areaSchema).min(1).max(20),
 });
-const flatPatchSchema = flatSchema.partial().extend({ status: z.enum(['AVAILABLE', 'COMPLETED']).optional() });
+const flatPatchSchema = flatSchema.partial().extend({ status: z.enum(['AVAILABLE', 'RESERVED', 'COMPLETED', 'ARCHIVED']).optional() });
 const ceremonySchema = z.object({
   title: z.string().trim().min(1).max(80),
   description: z.string().trim().max(1000).nullish(),
@@ -177,6 +177,20 @@ export class PlatformController {
   }
 
   @ApiBearerAuth()
+  @Post('admin/flats/:id/release')
+  releaseFlat(@CurrentUser() user: AuthUser, @Param('id', { schema: objectId }) id: string) {
+    assertPlatform(user);
+    return this.flats.releaseFlat(user.id, id);
+  }
+
+  @ApiBearerAuth()
+  @Delete('admin/flats/:id')
+  deleteFlat(@CurrentUser() user: AuthUser, @Param('id', { schema: objectId }) id: string) {
+    assertPlatform(user);
+    return this.flats.deleteFlat(user.id, id);
+  }
+
+  @ApiBearerAuth()
   @Post('weddings/registrations/extract-invitation')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 15 * 1024 * 1024 } }))
@@ -199,9 +213,12 @@ export class PlatformController {
 
   @ApiBearerAuth()
   @Get('admin/approvals')
-  queue(@CurrentUser() user: AuthUser) {
+  queue(
+    @CurrentUser() user: AuthUser,
+    @Query({ schema: z.object({ status: z.string().optional() }) }) query: { status?: string },
+  ) {
     assertPlatform(user);
-    return this.approvals.queue();
+    return this.approvals.queue(query?.status);
   }
 
   @ApiBearerAuth()
@@ -213,6 +230,16 @@ export class PlatformController {
   ) {
     assertPlatform(user);
     return this.approvals.decide(user, weddingId, body.decision, body.reason, body.flatId);
+  }
+
+  @ApiBearerAuth()
+  @Delete('admin/weddings/:weddingId')
+  deleteWedding(
+    @CurrentUser() user: AuthUser,
+    @Param('weddingId', { schema: objectId }) weddingId: string,
+  ) {
+    assertPlatform(user);
+    return this.approvals.deleteWedding(user, weddingId);
   }
 
   @ApiBearerAuth()
@@ -265,6 +292,17 @@ export class PlatformController {
   unblock(@CurrentUser() user: AuthUser, @Param('id', { schema: objectId }) id: string) {
     assertPlatform(user);
     return this.directory.unblock(user.id, id);
+  }
+
+  @ApiBearerAuth()
+  @Patch('admin/users/:id/role')
+  updateUserRole(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: objectId }) id: string,
+    @Body({ schema: z.object({ role: z.enum(['ADMIN', 'COUPLE', 'GUEST']) }) }) body: { role: 'ADMIN' | 'COUPLE' | 'GUEST' },
+  ) {
+    assertPlatform(user);
+    return this.directory.updateRole(user.id, id, body.role);
   }
 
   @ApiBearerAuth()

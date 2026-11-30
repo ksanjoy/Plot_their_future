@@ -19,6 +19,7 @@ import {
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { createRoomsAndTiles, type RoomInput } from '../weddings/rooms.js';
 import { withTransaction } from '../database/helpers.js';
+import { deleteWeddingCascade } from '../models/cascades.js';
 
 export interface CeremonyDraft {
   title: string;
@@ -59,10 +60,15 @@ export class ApprovalsService {
 
   async extractInvitation(file: { buffer: Buffer; mimetype: string; originalname: string }) {
     let rawText = '';
-    if (file.mimetype === 'application/pdf') {
-      const latin = file.buffer.toString('latin1');
-      const matches = [...latin.matchAll(/\(([^()]{2,120})\)/g)].map((m) => m[1].replace(/\\[rn]/g, ' ').trim());
-      rawText = matches.filter((s) => /[a-zA-Z]{2,}/.test(s)).join(' ');
+    const isPdf = file.mimetype === 'application/pdf' || file.originalname.toLowerCase().endsWith('.pdf');
+    if (isPdf) {
+      try {
+        const latin = file.buffer.toString('latin1');
+        const matches = [...latin.matchAll(/\(([^()]{2,120})\)/g)].map((m) => m[1].replace(/\\[rn]/g, ' ').trim());
+        rawText = matches.filter((s) => /[a-zA-Z]{2,}/.test(s)).join(' ');
+      } catch {
+        rawText = '';
+      }
     }
     const cleanName = file.originalname.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
     const combined = `${rawText} ${cleanName}`.trim();
@@ -151,6 +157,7 @@ export class ApprovalsService {
       presetTiers: [1, 5, 10],
     });
     await WeddingMemberModel.create({ weddingId: wedding._id, userId: user.id, role: 'HOST' });
+    await UserModel.updateOne({ _id: user.id, isPlatformAdmin: false }, { $set: { role: 'COUPLE' } });
     await this.writeCeremonies(wedding.id, input.ceremonies);
     await ApprovalModel.create({ weddingId: wedding._id, adminId: null, decision: 'PENDING', reason: null });
     await AuditLogModel.create({ actorId: user.id, action: 'wedding.register', entityType: 'wedding', entityId: wedding.id, meta: { flatId: flat.id } });
@@ -206,8 +213,11 @@ export class ApprovalsService {
     return this.detail(updated);
   }
 
-  async queue() {
-    const weddings = await WeddingModel.find({ approvalStatus: { $in: ['PENDING', 'CHANGES_REQUESTED'] } }).sort({ createdAt: 1 });
+  async queue(status?: string) {
+    const query = status && status !== 'ALL'
+      ? { approvalStatus: status }
+      : { approvalStatus: { $in: ['PENDING', 'CHANGES_REQUESTED', 'APPROVED'] } };
+    const weddings = await WeddingModel.find(query).sort({ createdAt: -1 });
     return Promise.all(weddings.map((wedding) => this.detail(wedding)));
   }
 
@@ -232,6 +242,20 @@ export class ApprovalsService {
     await this.notifyCouple(wedding, decision, reason);
     const fresh = await WeddingModel.findById(wedding.id);
     return this.detail(fresh ?? wedding);
+  }
+
+  async deleteWedding(admin: AuthUser, weddingId: string) {
+    const wedding = await WeddingModel.findById(weddingId);
+    if (!wedding) throw new NotFoundException('Wedding not found');
+    await deleteWeddingCascade(wedding.id);
+    await AuditLogModel.create({
+      actorId: admin.id,
+      action: 'wedding.delete',
+      entityType: 'wedding',
+      entityId: wedding.id,
+      meta: { slug: wedding.slug, brideName: wedding.brideName, groomName: wedding.groomName },
+    });
+    return { success: true, id: weddingId };
   }
 
   async submitKyc(user: AuthUser, slug: string, input: { legalName: string; idLast4: string }) {

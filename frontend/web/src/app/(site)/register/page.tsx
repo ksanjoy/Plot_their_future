@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   CheckCircle2,
   Clock,
@@ -44,6 +44,11 @@ function RegisterWizard() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<{ slug: string; approvalStatus: string } | null>(null);
 
+  // File input refs
+  const cardInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+
   // Step 1: Invitation & Couple
   const [cardImageUrl, setCardImageUrl] = useState<string | null>(null);
   const [cardFileName, setCardFileName] = useState<string | null>(null);
@@ -51,6 +56,8 @@ function RegisterWizard() {
   const [cardProgress, setCardProgress] = useState<number | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [extractedBanner, setExtractedBanner] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [isCardDragging, setIsCardDragging] = useState(false);
 
   const [brideName, setBrideName] = useState("");
   const [groomName, setGroomName] = useState("");
@@ -61,9 +68,11 @@ function RegisterWizard() {
   // Step 2: Optional Media
   const [coverPhotoUrl, setCoverPhotoUrl] = useState<string | null>(null);
   const [coverProgress, setCoverProgress] = useState<number | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
   const [videoInviteUrl, setVideoInviteUrl] = useState<string | null>(null);
   const [videoFileName, setVideoFileName] = useState<string | null>(null);
   const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
 
   // Step 3: Ceremonies
   const [ceremonies, setCeremonies] = useState<CeremonyDraft[]>([]);
@@ -110,55 +119,87 @@ function RegisterWizard() {
 
   async function handleInvitationFile(file: File | undefined) {
     if (!file) return;
-    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-    if (!allowed.includes(file.type)) {
-      setError("Please upload a JPG, PNG, WEBP, or PDF invitation.");
+    setCardError(null);
+    setError(null);
+
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const validExts = ["jpg", "jpeg", "png", "webp", "pdf"];
+    const validMimes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/pjpeg",
+      "image/jfif",
+      "image/png",
+      "image/x-png",
+      "image/webp",
+      "application/pdf",
+      "application/x-pdf",
+      "application/acrobat",
+      "text/pdf",
+      "application/octet-stream",
+      "",
+    ];
+
+    if (!validExts.includes(ext) && !validMimes.includes(file.type.toLowerCase())) {
+      setCardError("Please upload a JPG, PNG, WEBP, or PDF invitation card.");
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
-      setError("Invitation file must be under 15 MB.");
+      setCardError("Invitation file must be under 15 MB.");
       return;
     }
-    setError(null);
-    setCardProgress(5);
+
+    setCardProgress(10);
     setCardFileName(file.name);
-    setCardIsPdf(file.type === "application/pdf");
+    const isPdf = ext === "pdf" || file.type === "application/pdf";
+    setCardIsPdf(isPdf);
+
     try {
-      const up = await endpoints.uploadRegistrationMedia("card", file, setCardProgress);
+      const up = await endpoints.uploadRegistrationMedia("card", file, (pct) => setCardProgress(pct));
       setCardImageUrl(up.url);
       setCardProgress(null);
+
+      // Extract invitation details in background (non-blocking for upload success)
       setExtracting(true);
-      const exRes = await endpoints.extractInvitation(file);
-      const ex = exRes.extracted;
-      if (!brideName.trim() && ex.brideName) setBrideName(ex.brideName);
-      if (!groomName.trim() && ex.groomName) setGroomName(ex.groomName);
-      if (!city && ex.city) {
-        const match = INDIAN_CITIES.find((c) => c.toLowerCase().startsWith(ex.city!.toLowerCase()));
-        setCity(match ?? ex.city);
+      try {
+        const exRes = await endpoints.extractInvitation(file);
+        const ex = exRes.extracted;
+        if (!brideName.trim() && ex.brideName) setBrideName(ex.brideName);
+        if (!groomName.trim() && ex.groomName) setGroomName(ex.groomName);
+        if (!city && ex.city) {
+          const match = INDIAN_CITIES.find((c) => c.toLowerCase().startsWith(ex.city!.toLowerCase()));
+          setCity(match ?? ex.city);
+        }
+        if (!welcomeNote.trim() && ex.welcomeNote) setWelcomeNote(ex.welcomeNote);
+        setExtractedBanner(true);
+      } catch (exErr) {
+        console.warn("Could not auto-extract fields from invitation:", exErr);
+      } finally {
+        setExtracting(false);
       }
-      if (!welcomeNote.trim() && ex.welcomeNote) setWelcomeNote(ex.welcomeNote);
-      setExtractedBanner(true);
     } catch (err) {
-      setError(errorMessage(err));
+      console.error("Upload invitation failed:", err);
+      setCardError(errorMessage(err) || "Failed to upload invitation. Please try again.");
       setCardProgress(null);
-    } finally {
-      setExtracting(false);
     }
   }
 
   async function handleCoverFile(file: File | undefined) {
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Cover photo must be JPG, PNG, or WEBP.");
+    setCoverError(null);
+    setError(null);
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const validExts = ["jpg", "jpeg", "png", "webp"];
+    if (!validExts.includes(ext) && !["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(file.type.toLowerCase())) {
+      setCoverError("Cover photo must be JPG, PNG, or WEBP.");
       return;
     }
-    setError(null);
-    setCoverProgress(5);
+    setCoverProgress(10);
     try {
-      const up = await endpoints.uploadRegistrationMedia("cover", file, setCoverProgress);
+      const up = await endpoints.uploadRegistrationMedia("cover", file, (pct) => setCoverProgress(pct));
       setCoverPhotoUrl(up.url);
     } catch (err) {
-      setError(errorMessage(err));
+      setCoverError(errorMessage(err) || "Cover photo upload failed.");
     } finally {
       setCoverProgress(null);
     }
@@ -166,22 +207,25 @@ function RegisterWizard() {
 
   async function handleVideoFile(file: File | undefined) {
     if (!file) return;
-    if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type)) {
-      setError("Video must be MP4, WEBM, or MOV.");
+    setVideoError(null);
+    setError(null);
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const validExts = ["mp4", "webm", "mov"];
+    if (!validExts.includes(ext) && !["video/mp4", "video/webm", "video/quicktime"].includes(file.type.toLowerCase())) {
+      setVideoError("Video must be MP4, WEBM, or MOV.");
       return;
     }
     if (file.size > 50 * 1024 * 1024) {
-      setError("Wedding video must be under 50 MB.");
+      setVideoError("Wedding video must be under 50 MB.");
       return;
     }
-    setError(null);
-    setVideoProgress(5);
+    setVideoProgress(10);
     setVideoFileName(file.name);
     try {
-      const up = await endpoints.uploadRegistrationMedia("video", file, setVideoProgress);
+      const up = await endpoints.uploadRegistrationMedia("video", file, (pct) => setVideoProgress(pct));
       setVideoInviteUrl(up.url);
     } catch (err) {
-      setError(errorMessage(err));
+      setVideoError(errorMessage(err) || "Video upload failed.");
     } finally {
       setVideoProgress(null);
     }
@@ -304,36 +348,124 @@ function RegisterWizard() {
       {step === 0 && (
         <div className="mt-6 space-y-5">
           <div className="card p-6">
-            <h2 className="font-display text-lg font-bold text-maroon">Wedding Invitation Card</h2>
-            <p className="mt-0.5 text-xs text-maroon/70">Upload JPG, PNG, WEBP, or PDF. We will extract details for you to review.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-maroon">Wedding Invitation Card</h2>
+                <p className="mt-0.5 text-xs text-maroon/70">Upload JPG, PNG, WEBP, or PDF. We will extract details for you to review.</p>
+              </div>
+              <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[11px] font-semibold text-maroon">
+                Optional
+              </span>
+            </div>
 
-            <div className="mt-4">
+            <div
+              className={`mt-4 rounded-2xl border-2 border-dashed p-6 text-center transition ${
+                isCardDragging ? "border-maroon bg-gold/15" : "border-maroon/20 hover:border-maroon/40"
+              }`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsCardDragging(true);
+              }}
+              onDragLeave={() => setIsCardDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsCardDragging(false);
+                void handleInvitationFile(e.dataTransfer.files?.[0]);
+              }}
+            >
               {cardImageUrl && !cardIsPdf && (
-                <img src={cardImageUrl} alt="Invitation preview" className="mb-3 max-h-60 w-full rounded-xl object-cover border border-maroon/15" />
+                <div className="mb-4">
+                  <img
+                    src={cardImageUrl}
+                    alt="Invitation preview"
+                    className="mx-auto max-h-60 rounded-xl object-contain border border-maroon/15 shadow-sm"
+                  />
+                  <p className="mt-2 text-xs font-semibold text-emerald-800 flex items-center justify-center gap-1">
+                    <CheckCircle2 size={14} /> Invitation Attached ({cardFileName ?? "Image"})
+                  </p>
+                </div>
               )}
+
               {cardFileName && cardIsPdf && (
-                <div className="mb-3 flex items-center gap-3 rounded-xl border border-maroon/20 bg-white/70 p-3 text-sm">
-                  <FileText className="h-6 w-6 text-maroon" />
-                  <span className="font-semibold text-maroon">{cardFileName}</span>
+                <div className="mb-4 inline-flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-sm">
+                  <FileText className="h-6 w-6 text-emerald-700" />
+                  <div className="text-left">
+                    <p className="font-semibold">{cardFileName}</p>
+                    <p className="text-[11px] text-emerald-700">PDF Invitation Attached</p>
+                  </div>
                 </div>
               )}
+
               {cardProgress !== null && (
-                <div className="mb-3 h-2 w-full overflow-hidden rounded-full bg-maroon/15">
-                  <div className="h-full bg-maroon transition-all" style={{ width: `${cardProgress}%` }} />
+                <div className="mx-auto mb-3 max-w-xs space-y-1">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-maroon/15">
+                    <div className="h-full bg-maroon transition-all" style={{ width: `${cardProgress}%` }} />
+                  </div>
+                  <p className="text-[11px] text-maroon/80 font-medium">Uploading… {cardProgress}%</p>
                 </div>
               )}
-              {extracting && <p className="mb-2 text-xs text-maroon">Extracting invitation details…</p>}
+
+              {extracting && (
+                <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-gold/30 px-3 py-1.5 text-xs font-medium text-maroon">
+                  <Sparkles className="h-4 w-4 animate-spin text-maroon" />
+                  Reading invitation details…
+                </div>
+              )}
+
               {extractedBanner && (
-                <div className="mb-3 flex items-center gap-2 rounded-xl bg-gold/25 px-3 py-2 text-xs font-medium text-maroon">
+                <div className="mx-auto mb-3 max-w-md flex items-center justify-center gap-2 rounded-xl bg-gold/25 px-3 py-2 text-xs font-medium text-maroon">
                   <Sparkles className="h-4 w-4 shrink-0" />
-                  Invitation uploaded. Please review and edit the details below.
+                  Invitation details auto-filled. Please review and edit the fields below.
                 </div>
               )}
-              <label className="btn-ghost cursor-pointer">
-                <Upload className="h-4 w-4" />
-                {cardImageUrl ? "Replace Invitation" : "Upload Invitation (JPG, PNG, PDF)"}
-                <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" className="hidden" onChange={(e) => handleInvitationFile(e.target.files?.[0])} />
-              </label>
+
+              {cardError && (
+                <div className="mx-auto mb-3 max-w-md rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-700 text-left">
+                  <p className="font-semibold">Upload issue</p>
+                  <p className="mt-0.5">{cardError}</p>
+                </div>
+              )}
+
+              <input
+                ref={cardInputRef}
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  void handleInvitationFile(f);
+                }}
+              />
+
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => cardInputRef.current?.click()}
+                  disabled={cardProgress !== null || extracting}
+                  className="btn-primary flex items-center gap-2 !py-2 text-xs"
+                >
+                  <Upload className="h-4 w-4" />
+                  {cardImageUrl ? "Replace Invitation" : "Upload Invitation (JPG, PNG, PDF)"}
+                </button>
+                {cardImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCardImageUrl(null);
+                      setCardFileName(null);
+                      setCardIsPdf(false);
+                      setExtractedBanner(false);
+                    }}
+                    className="btn-ghost !py-2 text-xs text-maroon"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 text-[11px] text-muted">
+                Or drag &amp; drop your invitation file here (up to 15 MB)
+              </p>
             </div>
           </div>
 
@@ -389,11 +521,31 @@ function RegisterWizard() {
                 <div className="h-full bg-maroon transition-all" style={{ width: `${coverProgress}%` }} />
               </div>
             )}
-            <label className="btn-ghost cursor-pointer">
+            {coverError && (
+              <div className="mb-2 rounded-xl border border-red-300 bg-red-50 p-2.5 text-xs text-red-700">
+                {coverError}
+              </div>
+            )}
+            <input
+              ref={coverInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                void handleCoverFile(f);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => coverInputRef.current?.click()}
+              disabled={coverProgress !== null}
+              className="btn-ghost"
+            >
               <ImagePlus className="h-4 w-4" />
               {coverPhotoUrl ? "Change Cover Photo" : "Upload Cover Photo"}
-              <input type="file" accept=".jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => handleCoverFile(e.target.files?.[0])} />
-            </label>
+            </button>
           </div>
 
           <div>
@@ -414,11 +566,31 @@ function RegisterWizard() {
                 <div className="h-full bg-maroon transition-all" style={{ width: `${videoProgress}%` }} />
               </div>
             )}
-            <label className="btn-ghost cursor-pointer">
+            {videoError && (
+              <div className="mb-2 rounded-xl border border-red-300 bg-red-50 p-2.5 text-xs text-red-700">
+                {videoError}
+              </div>
+            )}
+            <input
+              ref={videoInputRef}
+              type="file"
+              accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                void handleVideoFile(f);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => videoInputRef.current?.click()}
+              disabled={videoProgress !== null}
+              className="btn-ghost"
+            >
               <Film className="h-4 w-4" />
               {videoInviteUrl ? "Replace Video" : "Upload Wedding Video (MP4/WEBM/MOV)"}
-              <input type="file" accept=".mp4,.webm,.mov" className="hidden" onChange={(e) => handleVideoFile(e.target.files?.[0])} />
-            </label>
+            </button>
           </div>
         </div>
       )}

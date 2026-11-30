@@ -78,8 +78,11 @@ export class AuthService {
     const passwordHash = input.password ? await hashPassword(input.password) : undefined;
     if (existing) {
       this.assertActive(existing);
-      const patch: { isPlatformAdmin?: boolean; name?: string; occupation?: string; passwordHash?: string; deletedAt?: null } = {};
-      if (isPlatformAdmin && !existing.isPlatformAdmin) patch.isPlatformAdmin = true;
+      const patch: { isPlatformAdmin?: boolean; role?: 'ADMIN' | 'COUPLE' | 'GUEST'; name?: string; occupation?: string; passwordHash?: string; deletedAt?: null } = {};
+      if (isPlatformAdmin && !existing.isPlatformAdmin) {
+        patch.isPlatformAdmin = true;
+        patch.role = 'ADMIN';
+      }
       if (input.name) patch.name = input.name;
       if (input.occupation) patch.occupation = input.occupation;
       if (passwordHash) patch.passwordHash = passwordHash;
@@ -94,6 +97,7 @@ export class AuthService {
         occupation: input.occupation ?? null,
         passwordHash: passwordHash ?? null,
         isPlatformAdmin,
+        role: isPlatformAdmin ? 'ADMIN' : 'GUEST',
       });
     }
 

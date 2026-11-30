@@ -14,6 +14,27 @@ const ALLOWED_MIMES: Record<'card' | 'cover' | 'video' | 'ceremony', string[]> =
   video: ['video/mp4', 'video/webm', 'video/quicktime'],
 };
 
+function normalizeFileMime(file: UploadedFileData): string {
+  const ext = file.originalname.split('.').pop()?.toLowerCase() ?? '';
+  const mime = file.mimetype.toLowerCase();
+  if (['jpg', 'jpeg'].includes(ext) || ['image/jpg', 'image/pjpeg', 'image/jfif'].includes(mime)) {
+    return 'image/jpeg';
+  }
+  if (ext === 'png' || mime === 'image/x-png') {
+    return 'image/png';
+  }
+  if (ext === 'webp') {
+    return 'image/webp';
+  }
+  if (ext === 'pdf' || ['application/x-pdf', 'application/acrobat', 'text/pdf'].includes(mime)) {
+    return 'application/pdf';
+  }
+  if (ext === 'mp4') return 'video/mp4';
+  if (ext === 'webm') return 'video/webm';
+  if (['mov', 'quicktime'].includes(ext) || mime === 'video/quicktime') return 'video/quicktime';
+  return mime;
+}
+
 @ApiTags('media')
 @Controller('media')
 export class MediaController {
@@ -29,11 +50,12 @@ export class MediaController {
     @UploadedFile() file?: UploadedFileData,
   ) {
     if (!file) throw new BadRequestException('Attach a file in the "file" field');
-    if (!ALLOWED_MIMES[kind].includes(file.mimetype)) {
-      throw new BadRequestException(`Unsupported file type ${file.mimetype} for ${kind}`);
+    const mime = normalizeFileMime(file);
+    if (!ALLOWED_MIMES[kind].includes(mime)) {
+      throw new BadRequestException(`Unsupported file type ${file.mimetype || 'unknown'} for ${kind}`);
     }
-    const { key, url } = await this.storage.put(`reg-${user.id.slice(-6)}-${kind}`, file.buffer, file.mimetype);
-    return { key, url, contentType: file.mimetype, size: file.size, originalName: file.originalname };
+    const { key, url } = await this.storage.put(`reg-${user.id.slice(-6)}-${kind}`, file.buffer, mime);
+    return { key, url, contentType: mime, size: file.size, originalName: file.originalname };
   }
 
   @Public()

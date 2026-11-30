@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { slugify } from '../common/utils/format.js';
-import { AuditLogModel, FlatAreaModel, FlatModel, type FlatDoc } from '../models/schemas.js';
+import { AuditLogModel, FlatAreaModel, FlatModel, WeddingModel, type FlatDoc } from '../models/schemas.js';
 import type { FlatStatus } from '../models/types.js';
 
 export interface AreaInput {
@@ -37,7 +37,11 @@ export interface FlatInput {
 
 @Injectable()
 export class FlatsService {
-  private view(flat: FlatDoc, areas: { id: string; key: string; name: string; sft: number; description: string | null; icon: string | null; sortOrder: number; x: number; y: number; w: number; h: number }[]) {
+  private view(
+    flat: FlatDoc,
+    areas: { id: string; key: string; name: string; sft: number; description: string | null; icon: string | null; sortOrder: number; x: number; y: number; w: number; h: number }[],
+    reservedWedding?: { id: string; slug: string; brideName: string; groomName: string; city?: string | null; approvalStatus?: string } | null,
+  ) {
     return {
       id: flat.id,
       name: flat.name,
@@ -60,6 +64,7 @@ export class FlatsService {
       minGiftPaise: flat.minGiftPaise,
       status: flat.status,
       reservedWeddingId: flat.reservedWeddingId,
+      reservedWedding: reservedWedding ?? null,
       areas,
       createdAt: flat.createdAt,
       updatedAt: flat.updatedAt,
@@ -67,7 +72,12 @@ export class FlatsService {
   }
 
   private async withAreas(flat: FlatDoc) {
-    const areas = await FlatAreaModel.find({ flatId: flat._id }).sort({ sortOrder: 1 });
+    const [areas, wedding] = await Promise.all([
+      FlatAreaModel.find({ flatId: flat._id }).sort({ sortOrder: 1 }),
+      flat.reservedWeddingId
+        ? WeddingModel.findById(flat.reservedWeddingId).select('slug brideName groomName city approvalStatus')
+        : null,
+    ]);
     return this.view(
       flat,
       areas.map((area) => ({
@@ -83,6 +93,16 @@ export class FlatsService {
         w: area.w,
         h: area.h,
       })),
+      wedding
+        ? {
+            id: wedding.id,
+            slug: wedding.slug,
+            brideName: wedding.brideName,
+            groomName: wedding.groomName,
+            city: wedding.city,
+            approvalStatus: wedding.approvalStatus,
+          }
+        : null,
     );
   }
 
@@ -178,7 +198,7 @@ export class FlatsService {
     return this.withAreas(flat);
   }
 
-  async update(actorId: string, id: string, input: Partial<FlatInput> & { status?: 'AVAILABLE' | 'COMPLETED' }) {
+  async update(actorId: string, id: string, input: Partial<FlatInput> & { status?: FlatStatus }) {
     const flat = await FlatModel.findById(id);
     if (!flat) throw new NotFoundException('Flat not found');
     if (flat.status === 'RESERVED' && input.areas) {
@@ -220,6 +240,30 @@ export class FlatsService {
     if (!updated) throw new NotFoundException('Flat not found');
     await AuditLogModel.create({ actorId, action: 'flat.archive', entityType: 'flat', entityId: id, meta: {} });
     return this.withAreas(updated);
+  }
+
+  async releaseFlat(actorId: string, id: string) {
+    const flat = await FlatModel.findByIdAndUpdate(
+      id,
+      { $set: { status: 'AVAILABLE', reservedWeddingId: null } },
+      { new: true },
+    );
+    if (!flat) throw new NotFoundException('Flat not found');
+    await AuditLogModel.create({ actorId, action: 'flat.release', entityType: 'flat', entityId: id, meta: {} });
+    return this.withAreas(flat);
+  }
+
+  async deleteFlat(actorId: string, id: string) {
+    const flat = await FlatModel.findById(id);
+    if (!flat) throw new NotFoundException('Flat not found');
+    await WeddingModel.updateMany(
+      { flatId: flat._id },
+      { $set: { flatId: null } },
+    );
+    await FlatAreaModel.deleteMany({ flatId: flat._id });
+    await FlatModel.deleteOne({ _id: flat._id });
+    await AuditLogModel.create({ actorId, action: 'flat.delete', entityType: 'flat', entityId: id, meta: { name: flat.name } });
+    return { success: true, id };
   }
 
   private async replaceAreas(flatId: string, areas: AreaInput[]) {
