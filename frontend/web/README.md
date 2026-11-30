@@ -1,8 +1,9 @@
 # PlotTheirFuture web (Next.js)
 
-The web app covers the guest microsite, gifting checkout, receipts, host console, compliance desk
-and venue stage screen. It is built with Next.js 16 (App Router, `cacheComponents`), React 19,
-Tailwind CSS 4 and TanStack Query, and talks to the API in [`../../backend`](../../backend).
+The web app covers wedding registration, the guest microsite, gifting checkout, receipts, the host
+console, the platform desk, the compliance desk and the venue stage screen. It is built with
+Next.js 16 (App Router, `cacheComponents`), React 19, Tailwind CSS 4 and TanStack Query, and talks
+to the API in [`../../backend`](../../backend).
 
 ## Setup
 
@@ -26,10 +27,12 @@ The API must be running and must allow this origin in `CORS_ORIGINS`.
 
 ```
 src/
-  app/(site)/        public site, microsite (w/[slug]), checkout (pay/[id]), receipts (thank-you, verify),
-                     admin console (admin/[slug] with role-filtered tabs), compliance desk
+  app/(site)/        public site, registration, profile, notifications, microsite (w/[slug]),
+                     checkout (pay/[id]), receipts (thank-you, verify),
+                     admin console (admin/[slug] with role-filtered tabs), platform desk, compliance desk
   app/stage/[slug]/  full-screen LED stage display
-  components/        UI primitives, wedding widgets (floor plan, gift sheet, RSVP, blessings), admin forms
+  components/        UI primitives, wedding widgets (architectural floor plan, gift sheet, RSVP, blessings),
+                     OpenStreetMap location picker, Indian city select, admin forms
   lib/               api.ts (fetch + token refresh), auth.tsx, live.ts (Socket.IO), types, formatting
 ```
 

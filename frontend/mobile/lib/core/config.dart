@@ -3,7 +3,7 @@
 class AppConfig {
   static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: 'https://unsheathe-ludicrous-acquire.ngrok-free.dev');
   // static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://192.168.1.37:5001');
-  // static const String webUrl = String.fromEnvironment('WEB_URL', defaultValue: 'http://localhost:3000');
+  static const String webUrl = String.fromEnvironment('WEB_URL', defaultValue: 'http://localhost:3000');
 
   static String get apiBase => '$apiUrl/api/v1';
 

@@ -35,15 +35,16 @@ Every error uses the same JSON envelope:
 - Access: `NOT_INVITED`, `NOT_INVITED_TO_CEREMONY`, `FORBIDDEN_ROLE`.
 - OTP: `OTP_COOLDOWN`, `OTP_LIMIT`, `OTP_INVALID`, `OTP_EXPIRED`, `OTP_LOCKED`.
 - Weddings: `SLUG_TAKEN`, `REGISTRY_LOCKED`, `REGISTRY_DISABLED`.
-- Gifting: `INSUFFICIENT_SFT`, `TOO_MANY_HOLDS`, `HOLD_EXPIRED`.
+- Gifting: `INSUFFICIENT_SFT`, `TOO_MANY_HOLDS`, `HOLD_EXPIRED`, `BELOW_MINIMUM`.
 - Guests, RSVP and dispatch: `SEAT_LIMIT`, `NO_RECIPIENTS`.
 - Blessings: `INAPPROPRIATE_CONTENT`.
 - Finance: `INSUFFICIENT_FUNDS`, `DUAL_CONTROL`, `INVALID_STATE`.
 
 ### Rate limits
 
-Every route has a global throttle. OTP requests are limited to 5 per minute and OTP
-verification to 10 per minute, on top of the per-phone cooldown and attempt limits.
+Every route has a global throttle of 300 requests per minute per IP (skipped when `NODE_ENV=test`).
+OTP requests and password sign-in are tighter: 50 OTP requests per minute, and 10 per minute for
+OTP verification and password login, on top of the per-phone cooldown and attempt limits.
 
 ### Roles
 
@@ -69,6 +70,9 @@ Anyone else who opens a wedding gets `403 NOT_INVITED`. "Any role" below means a
 | GET | `/public/config` | Public | Payment provider, Razorpay key ID, OTP length and TTL, default country, whether the dev OTP is shown |
 | GET | `/public/weddings` | Public | Home feed. Anonymous visitors see celebrations masked; a signed-in invitee sees their own unlocked. |
 | GET | `/public/invitations/:refToken` | Public | Resolve a WhatsApp magic link to its wedding and a masked phone hint |
+| GET | `/public/content?locale=` | Public | Intro screens, disclaimer, support contacts, terms and privacy for `en`, `hi` or `te` |
+| GET | `/public/weddings/:slug` | Public | Public wedding card. Hidden when the wedding is not approved or the link is paused. |
+| POST | `/media/upload/:kind` | Signed in | Multipart `file`. `kind` is `card` (JPEG, PNG, WebP or PDF), `cover` or `ceremony` (images), or `video` (MP4, WebM, QuickTime). |
 | GET | `/media/:key` | Public | Uploaded files when `STORAGE_DRIVER=local` |
 
 ### Auth
@@ -76,11 +80,14 @@ Anyone else who opens a wedding gets `403 NOT_INVITED`. "Any role" below means a
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
 | POST | `/auth/request-otp` | Public | `{ phone, slug? }`. Sends a 6-digit code over WhatsApp, falling back to SMS. Returns `devOtp` when `EXPOSE_DEV_OTP=1` outside production. |
-| POST | `/auth/verify-otp` | Public | `{ phone, otp, name? }`. Returns `{ accessToken, refreshToken, user }`. |
+| POST | `/auth/verify-otp` | Public | `{ phone, otp, name?, occupation?, password? }`. Returns `{ accessToken, refreshToken, user }`. A password here completes the profile. |
+| POST | `/auth/login` | Public | `{ phone, password }`. Password sign-in for an account that already has a password. |
+| POST | `/auth/complete-profile` | Signed in | `{ name, occupation, password }`. Required before password sign-in works. |
 | POST | `/auth/refresh` | Public | `{ refreshToken }`. Returns a new token pair. |
 | POST | `/auth/logout` | Public | `{ refreshToken }`. Revokes the session. |
 | GET | `/auth/me` | Signed in | Current user |
-| PATCH | `/auth/me` | Signed in | `{ name?, email? }` |
+| PATCH | `/auth/me` | Signed in | `{ name?, email?, occupation?, locale?, messageOptOut? }`. `locale` is `en`, `hi` or `te`. |
+| DELETE | `/auth/me` | Signed in | Deletes the account |
 
 ### Weddings
 
@@ -156,7 +163,7 @@ The RSVP body takes:
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
 | GET | `/weddings/:slug/registry` | Any role | Rooms, tiles (open, held, sold), rate per sq.ft. and totals |
-| POST | `/registry/lock-tile` | Any role | `{ slug, roomKey, units, donorName?, relationship?, blessing?, anonymous?, tableNumber?, refLead? }`. Holds tiles for the wedding's `cartHoldTtlSec`. Returns `{ contribution, links: { checkoutUrl, … } }`. A user can have at most 3 open holds. |
+| POST | `/registry/lock-tile` | Any role | `{ slug, roomKey, mode?, units?, amountPaise?, indexes?, donorName?, relationship?, blessing?, anonymous?, hideAmount?, photoKey?, tableNumber?, refLead? }`. `mode` is `SQFT` (default), `BRICK` or `AMOUNT`. Holds the gift for the wedding's `cartHoldTtlSec`. Returns `{ contribution, links: { checkoutUrl, … } }`. A user can have at most 3 open holds. Amounts below `minGiftPaise` return `BELOW_MINIMUM`. |
 | GET | `/registry/contributions/:id` | Donor | Contribution status, tiles and links |
 | DELETE | `/registry/contributions/:id` | Donor | Cancel a pending gift and release its tiles |
 | GET | `/weddings/:slug/contributions/mine` | Any role | Your gifts, with checkout and receipt links |
@@ -222,6 +229,53 @@ someone other than the requester and the host approver (`DUAL_CONTROL`).
 | POST | `/admin/settlements/:id/approve` | Platform admin | Compliance approval |
 | POST | `/admin/settlements/:id/disburse` | Platform admin | `{ bankReference }` (4–60 characters). Debits escrow. |
 | POST | `/admin/settlements/:id/reject` | Platform admin | `{ reason }` |
+
+### Platform
+
+Platform routes require `isPlatformAdmin` except where the access column says otherwise. Approving
+a registration can assign an `AVAILABLE` flat, which copies that flat's areas onto the wedding
+registry and marks the flat `RESERVED`.
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/flats` | Signed in | Flats with status `AVAILABLE` |
+| GET | `/flats/:id` | Signed in | One flat, including its areas |
+| GET | `/admin/flats?status=` | Platform admin | Full catalog |
+| POST | `/admin/flats` | Platform admin | Create a flat: name, location (optional lat/lng and maps URL), type, `pricePerSft` in rupees, `brickRatio`, photos, amenities, highlights, `targetAmount`, `minGift` and at least one area |
+| PATCH | `/admin/flats/:id` | Platform admin | Partial update, including status |
+| POST | `/admin/flats/:id/archive` | Platform admin | Set status to `ARCHIVED` |
+| POST | `/admin/flats/:id/release` | Platform admin | Return a reserved flat to `AVAILABLE` |
+| DELETE | `/admin/flats/:id` | Platform admin | Delete the flat and its areas, and clear `flatId` on any wedding that pointed at it |
+| POST | `/weddings/registrations/extract-invitation` | Signed in | Multipart `file` (up to 15 MB). Reads couple names and a known Indian city from the file name or PDF text when it can. |
+| POST | `/weddings/registrations` | Signed in | Submit a wedding for approval. Body includes the couple, contact mobile, optional media URLs, `flatId?`, `slug?` and at least one ceremony. The link starts as `PRIVATE` and `approvalStatus` is `PENDING`. |
+| PUT | `/weddings/registrations/:slug` | Signed in | Resubmit while the wedding is `PENDING` or `CHANGES_REQUESTED` |
+| GET | `/admin/approvals?status=` | Platform admin | Registration queue |
+| POST | `/admin/approvals/:weddingId/decision` | Platform admin | `{ decision: "APPROVED" \| "REJECTED" \| "CHANGES_REQUESTED", reason?, flatId? }`. A reason is required unless the decision is `APPROVED`. |
+| DELETE | `/admin/weddings/:weddingId` | Platform admin | Delete a wedding and its dependents |
+| POST | `/weddings/:slug/kyc` | Host, Co-host | `{ legalName, idLast4 }`. Submits KYC. `idLast4` is four digits. |
+| POST | `/admin/weddings/:weddingId/kyc` | Platform admin | `{ decision: "VERIFIED" \| "REJECTED", reason? }` |
+| GET | `/admin/content` | Platform admin | Editable localized content |
+| PUT | `/admin/content` | Platform admin | Disclaimer, intro screens, support contacts, terms, privacy and templates |
+| GET | `/admin/users?q=` | Platform admin | Search users |
+| POST | `/admin/users/:id/block` | Platform admin | `{ reason }` |
+| POST | `/admin/users/:id/unblock` | Platform admin | Clear a block |
+| PATCH | `/admin/users/:id/role` | Platform admin | `{ role: "ADMIN" \| "HOST" \| "GUEST" \| "USER" }` |
+| POST | `/complaints` | Signed in | `{ subject, message, weddingId? }` |
+| GET | `/admin/complaints?status=` | Platform admin | `OPEN`, `IN_REVIEW` or `RESOLVED` |
+| PATCH | `/admin/complaints/:id` | Platform admin | `{ status, resolution? }` |
+| GET | `/admin/gifts?status=&q=` | Platform admin | Gifts across weddings |
+| GET | `/admin/analytics` | Platform admin | Counts grouped by approval status and related totals |
+| GET | `/admin/audit` | Platform admin | Recent audit log |
+| POST | `/weddings/:slug/follow-ups` | Host, Co-host | WhatsApp nudge to invited guests who have not answered attending or declined. Returns `{ eligible, sent }`. |
+
+### Notifications
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| GET | `/notifications` | Signed in | Inbox, newest first, up to 100, plus an unread count |
+| POST | `/notifications/devices` | Signed in | `{ token, platform: "ios" \| "android" \| "web" }` |
+| POST | `/notifications/read` | Signed in | Mark every notification read |
+| POST | `/notifications/:id/read` | Signed in | Mark one notification read |
 
 ## Live events (Socket.IO)
 

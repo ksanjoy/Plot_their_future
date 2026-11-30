@@ -42,7 +42,8 @@ src/
   models/        Mongoose schemas, document types, application-level cascades
   common/        auth decorators, error filter, utilities (crypto, phone, CSV, formatting)
   access/        per-wedding role resolution (tenant isolation)
-  auth/          OTP, JWT, refresh sessions
+  auth/          OTP, password sign-in, JWT, refresh sessions, profile
+  platform/      flat catalog, wedding registration and approval, KYC, content, users, complaints
   weddings/ ceremonies/ guests/ dispatch/ rsvp/ registry/ payments/ receipts/
   finance/ blessings/ stage/ notifications/ realtime/ storage/ jobs/ health/
   seed.ts        demo wedding
