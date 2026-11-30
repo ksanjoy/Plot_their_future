@@ -43,6 +43,7 @@ export function GiftSheet({
   const [units, setUnits] = useState<number>(registry.presetTiers[0] ?? 1);
   const [custom, setCustom] = useState("");
   const [donorName, setDonorName] = useState(defaultName ?? "");
+  const [acceptedDisclaimer, setAcceptedDisclaimer] = useState(false);
   const [relationship, setRelationship] = useState("");
   const [blessing, setBlessing] = useState("");
   const [anonymous, setAnonymous] = useState(false);
@@ -183,6 +184,45 @@ export function GiftSheet({
             Hide the amount from other guests. The couple can still see it.
           </label>
 
+          <div className="space-y-2.5 rounded-2xl border border-maroon/20 bg-ivory p-4 text-xs text-maroon">
+            <p className="text-[10px] font-bold tracking-widest uppercase text-maroon/70">A Message from PlotTheirFuture</p>
+            <p className="font-display text-sm font-bold text-maroon">Official Registry Notice &amp; Voluntary Gifting Disclaimer</p>
+            <p className="leading-relaxed text-maroon/85">
+              PlotTheirFuture is pleased to host this celebration registry on behalf of the couple and their families. We believe that an invited guest&apos;s presence, warmth, and blessings are always the greatest and most meaningful gifts. Gifting on this platform is completely voluntary, and invitees are under no obligation whatsoever.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div className="rounded-xl border border-maroon/15 bg-white/75 p-2.5">
+                <p className="font-bold">🌸 1. BLESSINGS FIRST</p>
+                <p className="mt-0.5 text-[11px] text-maroon/80">Your presence at the celebrations is cherished above all material tokens.</p>
+              </div>
+              <div className="rounded-xl border border-maroon/15 bg-white/75 p-2.5">
+                <p className="font-bold">🕊 2. ZERO OBLIGATION</p>
+                <p className="mt-0.5 text-[11px] text-maroon/80">This registry is purely optional; every guest is welcomed with open arms.</p>
+              </div>
+              <div className="rounded-xl border border-maroon/15 bg-white/75 p-2.5">
+                <p className="font-bold">🏡 3. MINDFUL GIFTING</p>
+                <p className="mt-0.5 text-[11px] text-maroon/80">If you choose to gift, sponsor a square foot of their first home rather than boxed items.</p>
+              </div>
+            </div>
+            <div className="rounded-xl border border-maroon/15 bg-white/80 p-3 text-[11px] leading-relaxed text-maroon/85">
+              <p className="font-bold text-maroon">PLATFORM POLICY &amp; GIFTING DISCLOSURE</p>
+              <p className="mt-1">• <b>Listed by PlotTheirFuture:</b> This digital registry is an optional alternative created to prevent redundant electronic appliances and misplaced cash envelopes, turning goodwill into lasting home equity.</p>
+              <p className="mt-1">• <b>Absolute Free Will:</b> Participation is entirely at your discretion. Any voluntary contribution made on PlotTheirFuture.in is deposited directly into an RBI-regulated bank escrow account for home down payment and is 100% tax-exempt under Section 56(2)(x).</p>
+              <p className="mt-1.5 font-serif italic font-semibold text-maroon">&ldquo;Empowering loved ones to lay the foundation for a lifetime of memories.&rdquo;</p>
+              <p className="mt-0.5 text-[10px] text-maroon/65">Issued by PlotTheirFuture.in on behalf of the Celebrating Families</p>
+            </div>
+            <label className="flex items-start gap-2.5 pt-1 text-xs font-semibold text-maroon">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-maroon"
+                checked={acceptedDisclaimer}
+                onChange={(e) => setAcceptedDisclaimer(e.target.checked)}
+                required
+              />
+              <span>I acknowledge the Official Registry Notice &amp; Voluntary Gifting Disclaimer.</span>
+            </label>
+          </div>
+
           <div className="maroon-gradient flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-white">
             <div>
               <p className="text-xs tracking-widest text-gold-light uppercase">Your gift</p>
@@ -191,16 +231,11 @@ export function GiftSheet({
                 {selectedUnits || 0} sq.ft. in the {room?.name ?? "—"} • reserved for {Math.round(registry.holdTtlSec / 60)} minutes while you pay
               </p>
             </div>
-            <button className="btn-gold" disabled={lock.isPending || !room || overRoom || (mode === "AMOUNT" ? amount < 100 : selectedUnits < 1)}>
+            <button className="btn-gold" disabled={lock.isPending || !acceptedDisclaimer || !room || overRoom || (mode === "AMOUNT" ? amount < 100 : selectedUnits < 1)}>
               <Gift size={16} /> {lock.isPending ? "Reserving…" : "Reserve & pay"}
             </button>
           </div>
           {lock.isError && <p className="text-sm text-maroon">{errorMessage(lock.error)}</p>}
-          <p className="whitespace-pre-line rounded-xl bg-ivory p-3 text-xs text-muted">
-            <ShieldCheck size={14} className="mr-1 inline text-maroon" />
-            {disclaimer.data?.disclaimer ??
-              "Gifting is completely voluntary. A square foot or brick is a symbolic contribution toward the couple's home down payment, not ownership of property."}
-          </p>
         </form>
       )}
     </Modal>

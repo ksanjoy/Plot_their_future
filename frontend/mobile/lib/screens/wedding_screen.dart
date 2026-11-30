@@ -7,6 +7,7 @@ import '../data/api_client.dart';
 import '../data/live.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/voluntary_gifting_disclaimer.dart';
 import 'tabs/host_tab.dart';
 import 'tabs/invitation_tab.dart';
 import 'tabs/registry_tab.dart';
@@ -80,12 +81,17 @@ class _WeddingScreenState extends ConsumerState<WeddingScreen> with WidgetsBindi
             if (!mounted) return;
             showDialog<void>(
               context: context,
+              barrierDismissible: false,
               builder: (dialogContext) => AlertDialog(
-                title: const Text('A home, if you wish'),
-                content: const Text('Gifting is completely voluntary. Your presence is the greatest gift. A square foot is a symbolic contribution toward the down payment, not property ownership.'),
+                backgroundColor: AppTheme.palePine,
+                contentPadding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                content: const SingleChildScrollView(
+                  child: VoluntaryGiftingDisclaimerCard(compact: true),
+                ),
                 actions: [
                   TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Not now')),
-                  TextButton(
+                  ElevatedButton(
+                    style: primaryButton(),
                     onPressed: () {
                       Navigator.of(dialogContext).pop();
                       setState(() => _index = 1);

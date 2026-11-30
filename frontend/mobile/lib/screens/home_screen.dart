@@ -13,6 +13,7 @@ import '../data/models.dart';
 import '../state/providers.dart';
 import '../widgets/architectural_floor_plan.dart';
 import '../widgets/common.dart';
+import '../widgets/in_app_media_viewer.dart';
 import '../widgets/register_marriage_flow.dart';
 import '../widgets/glass_nav_bar.dart';
 import 'security_faq_screen.dart';
@@ -1927,20 +1928,27 @@ class _WeddingCard extends StatelessWidget {
     final cover = AppConfig.resolveMediaUrl(wedding.coverPhotoUrl);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.palePine, // Warm luxury ivory card
+      child: Material(
+        color: AppTheme.palePine,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => WeddingScreen(slug: wedding.slug)),
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Column(
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ClipRRect(
@@ -2001,6 +2009,8 @@ class _WeddingCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
+    ),
     );
   }
 
@@ -2085,7 +2095,130 @@ class _SingleWeddingFloorPlanCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final registryAsync = ref.watch(registryProvider(wedding.slug));
-    return registryAsync.when(
+    final micrositeAsync = ref.watch(micrositeProvider(wedding.slug));
+    final site = micrositeAsync.value;
+
+    Widget? coupleShowcase;
+    if (site != null) {
+      final w = site.wedding;
+      final coverUrl = AppConfig.resolveMediaUrl(
+        w.coverPhotoUrl ?? (w.cardImageUrl != null && !w.cardImageUrl!.toLowerCase().endsWith('.pdf') ? w.cardImageUrl : null),
+      );
+      final videoUrl = AppConfig.resolveMediaUrl(w.videoInviteUrl);
+      final cardUrl = AppConfig.resolveMediaUrl(w.cardImageUrl);
+
+      coupleShowcase = Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: BoxDecoration(
+          color: AppTheme.palePine,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+          boxShadow: [
+            BoxShadow(color: AppTheme.deepBurgundy.withValues(alpha: 0.08), blurRadius: 14, offset: const Offset(0, 4)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (coverUrl != null)
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(21)),
+                child: SizedBox(
+                  height: 190,
+                  child: Image.network(
+                    coverUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          w.couple,
+                          style: GoogleFonts.cinzel(fontSize: 19, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => WeddingScreen(slug: wedding.slug)),
+                        ),
+                        child: Text('Open', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy)),
+                      ),
+                    ],
+                  ),
+                  if (w.city != null || w.weddingDate != null)
+                    Text(
+                      [
+                        if (w.weddingDate != null) Formatters.dateLong(w.weddingDate!),
+                        if (w.city != null && w.city!.isNotEmpty) w.city!,
+                      ].join(' • '),
+                      style: GoogleFonts.outfit(fontSize: 12.5, color: AppTheme.deepBurgundy.withValues(alpha: 0.72)),
+                    ),
+                  if (w.welcomeNote != null && w.welcomeNote!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      w.welcomeNote!,
+                      style: GoogleFonts.playfairDisplay(
+                        fontSize: 13.5,
+                        fontStyle: FontStyle.italic,
+                        height: 1.45,
+                        color: AppTheme.deepBurgundy.withValues(alpha: 0.9),
+                      ),
+                    ),
+                  ],
+                  if (videoUrl != null || cardUrl != null) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (videoUrl != null)
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.deepBurgundy,
+                              foregroundColor: AppTheme.palePine,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            ),
+                            onPressed: () => showInAppVideoPlayer(context, videoUrl, title: '${w.firstNames} • Video'),
+                            icon: const Icon(Icons.play_circle_outline, size: 18),
+                            label: Text('Watch Video', style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          ),
+                        if (cardUrl != null)
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.deepBurgundy,
+                              side: BorderSide(color: AppTheme.deepBurgundy.withValues(alpha: 0.5)),
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            ),
+                            onPressed: () => showInAppInvitationCard(context, cardUrl, title: '${w.firstNames} • Invitation'),
+                            icon: const Icon(Icons.card_membership_outlined, size: 17),
+                            label: Text('Invitation Card', style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (coupleShowcase != null) coupleShowcase,
+        registryAsync.when(
       loading: () => Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
@@ -2144,6 +2277,8 @@ class _SingleWeddingFloorPlanCard extends ConsumerWidget {
           ),
         );
       },
+    ),
+    ],
     );
   }
 }

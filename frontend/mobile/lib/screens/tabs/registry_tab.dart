@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/gift_sheet.dart';
 import '../../widgets/luxury_card.dart';
 import '../../widgets/tile_grid.dart';
+import '../../widgets/voluntary_gifting_disclaimer.dart';
 
 class RegistryTab extends ConsumerWidget {
   final Microsite site;
@@ -54,6 +55,10 @@ class RegistryTab extends ConsumerWidget {
             const SizedBox(height: 20),
             SectionTitle('Room details', subtitle: site.isStaff ? 'Detailed breakdown' : 'Tap a room to gift a piece of it'),
             ...reg.rooms.map((room) => _RoomCard(room: room, onTap: !site.isStaff && room.openSft > 0 ? () => showGiftSheet(context, site: site, registry: reg, roomKey: room.key) : null)),
+            if (!site.isStaff) ...[
+              const SizedBox(height: 12),
+              const VoluntaryGiftingDisclaimerCard(compact: true),
+            ],
             if (gifts.value?.isNotEmpty == true) ...[
               const SizedBox(height: 20),
               const SectionTitle('Your gifts'),

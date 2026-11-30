@@ -7,6 +7,7 @@ import '../core/utils/formatters.dart';
 import '../data/models.dart';
 import '../state/providers.dart';
 import 'common.dart';
+import 'voluntary_gifting_disclaimer.dart';
 
 const _relationships = ['Family', 'Cousin', 'Uncle / Aunt', 'Friend', 'Colleague', 'Neighbour', 'Family friend'];
 
@@ -48,6 +49,7 @@ class _GiftFormState extends ConsumerState<_GiftForm> {
   final _blessing = TextEditingController();
   String? _relationship;
   bool _anonymous = false;
+  bool _acceptedDisclaimer = false;
   bool _busy = false;
   String? _error;
 
@@ -234,6 +236,21 @@ class _GiftFormState extends ConsumerState<_GiftForm> {
           onChanged: (v) => setState(() => _hideAmount = v),
         ),
         const SizedBox(height: 8),
+        const VoluntaryGiftingDisclaimerCard(compact: true),
+        const SizedBox(height: 8),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: AppTheme.deepBurgundy,
+          checkColor: AppTheme.palePine,
+          value: _acceptedDisclaimer,
+          onChanged: (v) => setState(() => _acceptedDisclaimer = v ?? false),
+          title: Text(
+            'I acknowledge this Registry Notice & Voluntary Gifting Disclaimer (100% voluntary, RBI-regulated escrow, Section 56(2)(x) tax-exempt).',
+            style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.deepBurgundy),
+          ),
+        ),
+        const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(gradient: AppTheme.maroonGradient, borderRadius: BorderRadius.circular(18)),
@@ -247,18 +264,12 @@ class _GiftFormState extends ConsumerState<_GiftForm> {
             ),
             ElevatedButton(
               style: primaryButton(gold: true),
-              onPressed: _busy || over || (!_anonymous && _name.text.trim().isEmpty) ? null : _submit,
+              onPressed: _busy || over || !_acceptedDisclaimer || (!_anonymous && _name.text.trim().isEmpty) ? null : _submit,
               child: Text(_busy ? 'Reserving…' : 'Reserve & pay'),
             ),
           ]),
         ),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: GoogleFonts.outfit(color: AppTheme.crimsonMaroon))),
-        const SizedBox(height: 10),
-        Row(children: [
-          const Icon(Icons.verified_user, size: 14, color: AppTheme.greenVerified),
-          const SizedBox(width: 6),
-          Expanded(child: Text('Gifting is voluntary. A square foot or brick is a symbolic contribution toward the down payment, not ownership of the home.', style: GoogleFonts.outfit(fontSize: 11, color: AppTheme.textMuted))),
-        ]),
       ],
     );
   }
