@@ -111,7 +111,7 @@ const UserSchema: Schema = define(
     occupation: nullableString,
     passwordHash: nullableString,
     isPlatformAdmin: { type: Boolean, default: false },
-    role: { type: String, enum: ['ADMIN', 'COUPLE', 'GUEST'], default: 'GUEST' },
+    role: { type: String, enum: ['ADMIN', 'HOST', 'GUEST', 'USER'], default: 'USER' },
     blockedAt: { type: Date, default: null },
     blockedReason: nullableString,
     messageOptOut: { type: Boolean, default: false },

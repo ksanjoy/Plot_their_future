@@ -15,6 +15,7 @@ export interface AccessibleWedding {
   groomName: string;
   weddingDate: Date | null;
   coverPhotoUrl: string | null;
+  approvalStatus: string;
 }
 
 @Injectable()
@@ -78,10 +79,15 @@ export class AuthService {
     const passwordHash = input.password ? await hashPassword(input.password) : undefined;
     if (existing) {
       this.assertActive(existing);
-      const patch: { isPlatformAdmin?: boolean; role?: 'ADMIN' | 'COUPLE' | 'GUEST'; name?: string; occupation?: string; passwordHash?: string; deletedAt?: null } = {};
+      const patch: { isPlatformAdmin?: boolean; role?: 'ADMIN' | 'HOST' | 'GUEST' | 'USER'; name?: string; occupation?: string; passwordHash?: string; deletedAt?: null } = {};
       if (isPlatformAdmin && !existing.isPlatformAdmin) {
         patch.isPlatformAdmin = true;
         patch.role = 'ADMIN';
+      } else if (!existing.isPlatformAdmin && (!existing.role || existing.role === 'USER')) {
+        const hasInvitation = await InvitationModel.exists({ phone });
+        if (hasInvitation) {
+          patch.role = 'GUEST';
+        }
       }
       if (input.name) patch.name = input.name;
       if (input.occupation) patch.occupation = input.occupation;
@@ -91,13 +97,15 @@ export class AuthService {
         ? ((await UserModel.findByIdAndUpdate(existing._id, { $set: patch }, { new: true })) ?? existing)
         : existing;
     } else {
+      const hasInvitation = await InvitationModel.exists({ phone });
+      const defaultRole = isPlatformAdmin ? 'ADMIN' : hasInvitation ? 'GUEST' : 'USER';
       user = await UserModel.create({
         phone,
         name: input.name ?? null,
         occupation: input.occupation ?? null,
         passwordHash: passwordHash ?? null,
         isPlatformAdmin,
-        role: isPlatformAdmin ? 'ADMIN' : 'GUEST',
+        role: defaultRole,
       });
     }
 
@@ -210,6 +218,7 @@ export class AuthService {
         weddingDate: wedding.weddingDate,
         coverPhotoUrl: wedding.coverPhotoUrl,
         role: 'GUEST',
+        approvalStatus: wedding.approvalStatus,
       });
     }
     for (const membership of memberships) {
@@ -222,6 +231,7 @@ export class AuthService {
         weddingDate: wedding.weddingDate,
         coverPhotoUrl: wedding.coverPhotoUrl,
         role: membership.role,
+        approvalStatus: wedding.approvalStatus,
       });
     }
     return [...map.values()].sort((a, b) => (a.weddingDate?.getTime() ?? 0) - (b.weddingDate?.getTime() ?? 0));

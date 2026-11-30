@@ -33,12 +33,12 @@ class _TilePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final funded = Paint()..color = AppTheme.royalGold;
-    final partial = Paint()..color = AppTheme.royalGold.withValues(alpha: 0.45);
-    final held = Paint()..color = AppTheme.crimsonMaroon.withValues(alpha: 0.7);
+    final funded = Paint()..color = AppTheme.deepBurgundy;
+    final partial = Paint()..color = AppTheme.deepBurgundy.withValues(alpha: 0.45);
+    final held = Paint()..color = const Color(0xFFFEC40B);
     final open = Paint()..color = AppTheme.palePine;
     final border = Paint()
-      ..color = AppTheme.deepBurgundy
+      ..color = AppTheme.deepBurgundy.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke;
     for (var i = 0; i < cells.length; i++) {
       final rect = RRect.fromRectAndRadius(

@@ -49,6 +49,9 @@ export type GiftUnitKind = (typeof GIFT_UNIT_KINDS)[number];
 export const FOOD_PREFERENCES = ['VEG', 'NON_VEG', 'JAIN', 'OTHER'] as const;
 export type FoodPreference = (typeof FOOD_PREFERENCES)[number];
 
+export const USER_ROLES = ['ADMIN', 'HOST', 'GUEST', 'USER'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
 export interface User {
   phone: string;
   name: string | null;
@@ -56,7 +59,7 @@ export interface User {
   occupation: string | null;
   passwordHash: string | null;
   isPlatformAdmin: boolean;
-  role?: 'ADMIN' | 'COUPLE' | 'GUEST';
+  role?: UserRole;
   blockedAt: Date | null;
   blockedReason: string | null;
   messageOptOut: boolean;

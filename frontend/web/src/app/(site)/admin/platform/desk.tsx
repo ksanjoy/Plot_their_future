@@ -1073,7 +1073,7 @@ function Gifts() {
 function Users() {
   const qc = useQueryClient();
   const [qtext, setQtext] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"ALL" | "ADMIN" | "COUPLE" | "GUEST">("ALL");
+  const [roleFilter, setRoleFilter] = useState<"ALL" | "ADMIN" | "HOST" | "GUEST" | "USER">("ALL");
   const q = useQuery({ queryKey: ["admin-users", qtext], queryFn: () => endpoints.adminUsers(qtext || undefined) });
 
   const block = useMutation({
@@ -1092,12 +1092,14 @@ function Users() {
   });
 
   const allUsers = q.data ?? [];
-  const adminCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "GUEST")) === "ADMIN").length;
-  const coupleCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "GUEST")) === "COUPLE").length;
-  const guestCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "GUEST")) === "GUEST").length;
+  const adminCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "USER")) === "ADMIN").length;
+  const hostCount = allUsers.filter((u) => u.role === "HOST" || (u.role as string) === "COUPLE").length;
+  const guestCount = allUsers.filter((u) => u.role === "GUEST").length;
+  const userCount = allUsers.filter((u) => (u.role || (u.isPlatformAdmin ? "ADMIN" : "USER")) === "USER").length;
 
   const filteredUsers = allUsers.filter((user) => {
-    const userRole = user.role || (user.isPlatformAdmin ? "ADMIN" : "GUEST");
+    let userRole = user.role || (user.isPlatformAdmin ? "ADMIN" : "USER");
+    if ((userRole as string) === "COUPLE") userRole = "HOST";
     if (roleFilter !== "ALL" && userRole !== roleFilter) return false;
     return true;
   });
@@ -1123,10 +1125,10 @@ function Users() {
           </button>
           <button
             type="button"
-            className={`chip ${roleFilter === "COUPLE" ? "chip-active" : ""}`}
-            onClick={() => setRoleFilter("COUPLE")}
+            className={`chip ${roleFilter === "HOST" ? "chip-active" : ""}`}
+            onClick={() => setRoleFilter("HOST")}
           >
-            Couples ({coupleCount})
+            Hosts ({hostCount})
           </button>
           <button
             type="button"
@@ -1134,6 +1136,13 @@ function Users() {
             onClick={() => setRoleFilter("GUEST")}
           >
             Guests ({guestCount})
+          </button>
+          <button
+            type="button"
+            className={`chip ${roleFilter === "USER" ? "chip-active" : ""}`}
+            onClick={() => setRoleFilter("USER")}
+          >
+            Users ({userCount})
           </button>
         </div>
 
@@ -1180,7 +1189,8 @@ function Users() {
                 </tr>
               )}
               {filteredUsers.map((user) => {
-                const currentRole = user.role || (user.isPlatformAdmin ? "ADMIN" : "GUEST");
+                let currentRole = user.role || (user.isPlatformAdmin ? "ADMIN" : "USER");
+                if ((currentRole as string) === "COUPLE") currentRole = "HOST";
                 const isBlocked = Boolean(user.blockedAt);
 
                 return (
@@ -1221,16 +1231,22 @@ function Users() {
                             ADMIN
                           </span>
                         )}
-                        {currentRole === "COUPLE" && (
+                        {currentRole === "HOST" && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-900">
                             <Heart className="h-3 w-3 text-rose-700" />
-                            COUPLE
+                            HOST
                           </span>
                         )}
                         {currentRole === "GUEST" && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-100 px-2.5 py-0.5 text-xs font-medium text-sky-800">
+                            <UserIcon className="h-3 w-3 text-sky-600" />
+                            GUEST
+                          </span>
+                        )}
+                        {currentRole === "USER" && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">
                             <UserIcon className="h-3 w-3 text-stone-500" />
-                            GUEST
+                            USER
                           </span>
                         )}
 
@@ -1248,8 +1264,9 @@ function Users() {
                           }}
                           title="Change user role"
                         >
+                          <option value="USER">USER</option>
                           <option value="GUEST">GUEST</option>
-                          <option value="COUPLE">COUPLE</option>
+                          <option value="HOST">HOST</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
                       </div>

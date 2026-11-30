@@ -234,6 +234,10 @@ export class GuestsService {
       return created;
     });
     const [view] = await this.decorate([inv]);
+    await UserModel.updateOne(
+      { phone, isPlatformAdmin: false, role: { $in: ['USER', null] } },
+      { $set: { role: 'GUEST' } },
+    );
     return this.view(access, view!);
   }
 
@@ -257,6 +261,13 @@ export class GuestsService {
       return updated;
     });
     const [view] = await this.decorate([inv]);
+    const targetPhone = phone ?? inv.phone;
+    if (targetPhone) {
+      await UserModel.updateOne(
+        { phone: targetPhone, isPlatformAdmin: false, role: { $in: ['USER', null] } },
+        { $set: { role: 'GUEST' } },
+      );
+    }
     return this.view(access, view!);
   }
 
@@ -380,6 +391,10 @@ export class GuestsService {
             await this.replaceCeremonies(created._id, uniqueCeremonyIds, session);
           });
           result.created++;
+          await UserModel.updateOne(
+            { phone, isPlatformAdmin: false, role: { $in: ['USER', null] } },
+            { $set: { role: 'GUEST' } },
+          );
         }
       } catch (err) {
         result.errors.push({ row: rowNo, message: (err as Error).message });

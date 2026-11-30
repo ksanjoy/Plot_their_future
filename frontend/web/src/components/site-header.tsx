@@ -1,6 +1,7 @@
 "use client";
 
 import { LayoutDashboard, LogIn, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,8 +15,17 @@ const NAV = [
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2">
-      <span className="gold-gradient flex h-9 w-9 items-center justify-center rounded-xl font-display text-sm font-bold text-ink shadow-sm">PTF</span>
+    <Link href="/" className="flex items-center gap-2.5">
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ring-1 ring-gold/25">
+        <Image
+          src="/images/app_icon.png"
+          alt="Plot Their Future Logo"
+          width={36}
+          height={36}
+          className="h-full w-full object-cover"
+          priority
+        />
+      </div>
       <span className={`font-display text-base font-bold tracking-wider ${light ? "text-white" : "text-maroon"}`}>
         PlotTheirFuture
       </span>
@@ -144,30 +154,34 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-line bg-white/60">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-sm text-muted md:grid-cols-3">
-        <div>
+      <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 px-4 py-10 text-sm text-muted md:flex-row md:items-start">
+        <div className="max-w-md">
           <Logo />
-          <p className="mt-3 max-w-xs">Skip the boxed gifts, gift a square foot. Every rupee is held in an RBI tripartite escrow until settlement with the RERA-registered builder.</p>
+          <p className="mt-3 leading-relaxed">
+            Skip the boxed gifts, gift a square foot. Every rupee is held in an RBI tripartite escrow until settlement with the RERA-registered builder.
+          </p>
         </div>
         <div>
           <p className="font-semibold text-ink">Guests</p>
-          <ul className="mt-2 space-y-1">
-            <li><Link href="/why-gift" className="hover:text-maroon">Why gift a square foot</Link></li>
-            <li><Link href="/security" className="hover:text-maroon">Escrow, tax & privacy FAQ</Link></li>
-            <li><Link href="/verify" className="hover:text-maroon">Verify a gift receipt</Link></li>
+          <ul className="mt-2 space-y-1.5">
+            <li><Link href="/why-gift" className="hover:text-maroon transition">Why gift a square foot</Link></li>
+            <li><Link href="/security" className="hover:text-maroon transition">Escrow, tax & privacy FAQ</Link></li>
+            <li><Link href="/verify" className="hover:text-maroon transition">Verify a gift receipt</Link></li>
           </ul>
         </div>
-        <div>
-          <p className="font-semibold text-ink">Couples & families</p>
-          <ul className="mt-2 space-y-1">
-            <li><Link href="/admin/new" className="hover:text-maroon">Create your wedding microsite</Link></li>
-            <li><Link href="/admin" className="hover:text-maroon">Host console</Link></li>
-            <li><Link href="/register" className="hover:text-maroon">Register a marriage</Link></li>
-            <li><Link href="/terms" className="hover:text-maroon">Terms</Link></li>
-            <li><Link href="/privacy" className="hover:text-maroon">Privacy</Link></li>
-            <li><Link href="/help" className="hover:text-maroon">Help</Link></li>
-          </ul>
-          <p className="mt-4 text-xs">Marriage gifts are exempt under Sec 56(2)(x) of the Income Tax Act.</p>
+      </div>
+      <div className="border-t border-line/80 bg-white/40 py-5">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-muted sm:flex-row">
+          <p>© {new Date().getFullYear()} Plot Their Future. All rights reserved.</p>
+          <div className="flex items-center gap-6">
+            <Link href="/terms" className="hover:text-maroon transition">
+              Terms & Conditions
+            </Link>
+            <span className="text-line">•</span>
+            <Link href="/privacy" className="hover:text-maroon transition">
+              Privacy Policy
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

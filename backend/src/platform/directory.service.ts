@@ -27,12 +27,19 @@ export class DirectoryService {
     }).select('userId');
     const hostUserIds = new Set(hostMemberships.map((m) => m.userId?.toString()));
 
+    const userPhones = rows.map((u) => u.phone);
+    const guestInvitations = await InvitationModel.find({
+      phone: { $in: userPhones },
+    }).select('phone');
+    const invitedPhones = new Set(guestInvitations.map((i) => i.phone));
+
     return rows.map((user) => {
-      let role: 'ADMIN' | 'COUPLE' | 'GUEST' = user.role as 'ADMIN' | 'COUPLE' | 'GUEST';
-      if (!role) {
+      let role: 'ADMIN' | 'HOST' | 'GUEST' | 'USER' = user.role as 'ADMIN' | 'HOST' | 'GUEST' | 'USER';
+      if (!role || (role as string) === 'COUPLE') {
         if (user.isPlatformAdmin) role = 'ADMIN';
-        else if (hostUserIds.has(user._id.toString())) role = 'COUPLE';
-        else role = 'GUEST';
+        else if (hostUserIds.has(user._id.toString())) role = 'HOST';
+        else if (invitedPhones.has(user.phone)) role = 'GUEST';
+        else role = 'USER';
       }
       return {
         id: user.id,
@@ -50,7 +57,7 @@ export class DirectoryService {
     });
   }
 
-  async updateRole(actorId: string, userId: string, role: 'ADMIN' | 'COUPLE' | 'GUEST') {
+  async updateRole(actorId: string, userId: string, role: 'ADMIN' | 'HOST' | 'GUEST' | 'USER') {
     const isPlatformAdmin = role === 'ADMIN';
     const user = await UserModel.findByIdAndUpdate(
       userId,

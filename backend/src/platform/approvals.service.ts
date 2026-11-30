@@ -157,7 +157,7 @@ export class ApprovalsService {
       presetTiers: [1, 5, 10],
     });
     await WeddingMemberModel.create({ weddingId: wedding._id, userId: user.id, role: 'HOST' });
-    await UserModel.updateOne({ _id: user.id, isPlatformAdmin: false }, { $set: { role: 'COUPLE' } });
+    await UserModel.updateOne({ _id: user.id, isPlatformAdmin: false }, { $set: { role: 'HOST' } });
     await this.writeCeremonies(wedding.id, input.ceremonies);
     await ApprovalModel.create({ weddingId: wedding._id, adminId: null, decision: 'PENDING', reason: null });
     await AuditLogModel.create({ actorId: user.id, action: 'wedding.register', entityType: 'wedding', entityId: wedding.id, meta: { flatId: flat.id } });

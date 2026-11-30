@@ -296,7 +296,13 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
     return RefreshIndicator(
       color: AppTheme.deepBurgundy,
       backgroundColor: AppTheme.champagneCream,
-      onRefresh: () => ref.read(authProvider.notifier).reload(),
+      onRefresh: () async {
+        await ref.read(authProvider.notifier).reload();
+        for (final w in widget.session.weddings) {
+          ref.invalidate(registryProvider(w.slug));
+          ref.invalidate(micrositeProvider(w.slug));
+        }
+      },
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         children: [
@@ -347,31 +353,6 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
           // 2. Real Approved Wedding Floor Plan (no dummy data)
           _ApprovedFloorPlanSection(session: session),
           const SizedBox(height: 20),
-
-          // Celebrations summary / preview if available
-          if (session.weddings.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Active Celebrations',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.deepBurgundy,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: widget.onGoToInvitations,
-                    child: Text('View all', style: GoogleFonts.outfit(color: AppTheme.deepBurgundy, fontSize: 13, fontWeight: FontWeight.w600)),
-                  ),
-                ],
-              ),
-            ),
-            _WeddingCard(wedding: session.weddings.first),
-          ],
 
           // Space for floating glass navbar
           const SizedBox(height: 110),
@@ -1507,13 +1488,21 @@ class _InvitationsTabState extends ConsumerState<_InvitationsTab> with Automatic
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final user = widget.session.user;
-    final weddings = widget.session.weddings;
+    final session = ref.watch(authProvider).value ?? widget.session;
+    final user = session.user;
+    final weddings = session.weddings;
 
     return RefreshIndicator(
       color: AppTheme.deepBurgundy,
       backgroundColor: AppTheme.champagneCream,
-      onRefresh: () => ref.read(authProvider.notifier).reload(),
+      onRefresh: () async {
+        await ref.read(authProvider.notifier).reload();
+        final currentWeddings = ref.read(authProvider).value?.weddings ?? widget.session.weddings;
+        for (final w in currentWeddings) {
+          ref.invalidate(registryProvider(w.slug));
+          ref.invalidate(micrositeProvider(w.slug));
+        }
+      },
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         children: [
@@ -1951,69 +1940,65 @@ class _WeddingCard extends StatelessWidget {
             ),
           ],
         ),
-        child: InkWell(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WeddingScreen(slug: wedding.slug))),
-          borderRadius: BorderRadius.circular(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                child: SizedBox(
-                  height: 150,
-                  child: cover != null
-                      ? Image.network(
-                          cover,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _fallbackCover(wedding),
-                        )
-                      : _fallbackCover(wedding),
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+              child: SizedBox(
+                height: 150,
+                child: cover != null
+                    ? Image.network(
+                        cover,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _fallbackCover(wedding),
+                      )
+                    : _fallbackCover(wedding),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          wedding.couple,
+                          style: GoogleFonts.playfairDisplay(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          wedding.weddingDate != null ? Formatters.dateLong(wedding.weddingDate!) : 'Date to be announced',
+                          style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 13),
+                        ),
+                        if (wedding.approvalStatus != null && wedding.approvalStatus != 'APPROVED') ...[
+                          const SizedBox(height: 2),
                           Text(
-                            wedding.couple,
-                            style: GoogleFonts.playfairDisplay(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                            wedding.approvalStatus!.replaceAll('_', ' '),
+                            style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.deepBurgundy, fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            wedding.weddingDate != null ? Formatters.dateLong(wedding.weddingDate!) : 'Date to be announced',
-                            style: GoogleFonts.outfit(color: AppTheme.deepBurgundy.withValues(alpha: 0.70), fontSize: 13),
-                          ),
-                          if (wedding.approvalStatus != null && wedding.approvalStatus != 'APPROVED') ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              wedding.approvalStatus!.replaceAll('_', ' '),
-                              style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.deepBurgundy, fontWeight: FontWeight.bold),
-                            ),
-                          ],
                         ],
-                      ),
+                      ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.28)),
-                      ),
-                      child: Text(
-                        _roleLabels[wedding.role] ?? wedding.role,
-                        style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
-                      ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.deepBurgundy.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.28)),
                     ),
-                  ],
-                ),
+                    child: Text(
+                      _roleLabels[wedding.role] ?? wedding.role,
+                      style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -2040,13 +2025,13 @@ class _WeddingCard extends StatelessWidget {
 }
 
 
-class _ApprovedFloorPlanSection extends ConsumerWidget {
+class _ApprovedFloorPlanSection extends StatelessWidget {
   final Session session;
 
   const _ApprovedFloorPlanSection({required this.session});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final approved = session.weddings.where((w) => w.approvalStatus == 'APPROVED' || w.approvalStatus == null).toList();
     if (approved.isEmpty) {
       return Container(
@@ -2081,8 +2066,25 @@ class _ApprovedFloorPlanSection extends ConsumerWidget {
       );
     }
 
-    final target = approved.first;
-    final registryAsync = ref.watch(registryProvider(target.slug));
+    return Column(
+      children: [
+        for (int i = 0; i < approved.length; i++) ...[
+          if (i > 0) const SizedBox(height: 20),
+          _SingleWeddingFloorPlanCard(wedding: approved[i]),
+        ],
+      ],
+    );
+  }
+}
+
+class _SingleWeddingFloorPlanCard extends ConsumerWidget {
+  final AccessibleWedding wedding;
+
+  const _SingleWeddingFloorPlanCard({required this.wedding});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final registryAsync = ref.watch(registryProvider(wedding.slug));
     return registryAsync.when(
       loading: () => Container(
         padding: const EdgeInsets.all(24),
@@ -2094,15 +2096,54 @@ class _ApprovedFloorPlanSection extends ConsumerWidget {
         child: const Center(child: CircularProgressIndicator(color: AppTheme.deepBurgundy)),
       ),
       error: (_, __) => const SizedBox.shrink(),
-      data: (reg) => ArchitecturalFloorPlanWidget(
-        rooms: reg.rooms,
-        title: '${target.couple} • Floor Plan',
-        subtitle: 'Live room-by-room gift progress',
-        onRoomTap: (_) => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => WeddingScreen(slug: target.slug)),
-        ),
-      ),
+      data: (reg) {
+        if (reg.rooms.isEmpty) {
+          return Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppTheme.palePine,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.deepBurgundy.withValues(alpha: 0.22), width: 1.2),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.architecture_rounded, color: AppTheme.deepBurgundy, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${wedding.couple} • Floor Plan Setting Up',
+                        style: GoogleFonts.cinzel(fontSize: 14.5, fontWeight: FontWeight.bold, color: AppTheme.deepBurgundy),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Your flat layout is being configured. Pull down to refresh.',
+                        style: GoogleFonts.outfit(fontSize: 12, color: AppTheme.deepBurgundy.withValues(alpha: 0.72), height: 1.35),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded, color: AppTheme.deepBurgundy),
+                  tooltip: 'Refresh floor plan',
+                  onPressed: () => ref.invalidate(registryProvider(wedding.slug)),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ArchitecturalFloorPlanWidget(
+          rooms: reg.rooms,
+          title: '${wedding.couple} • Floor Plan',
+          subtitle: 'Live room-by-room gift progress',
+          onRoomTap: (_) => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => WeddingScreen(slug: wedding.slug)),
+          ),
+        );
+      },
     );
   }
-
 }

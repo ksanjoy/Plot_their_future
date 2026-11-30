@@ -299,7 +299,7 @@ export class PlatformController {
   updateUserRole(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: objectId }) id: string,
-    @Body({ schema: z.object({ role: z.enum(['ADMIN', 'COUPLE', 'GUEST']) }) }) body: { role: 'ADMIN' | 'COUPLE' | 'GUEST' },
+    @Body({ schema: z.object({ role: z.enum(['ADMIN', 'HOST', 'GUEST', 'USER']) }) }) body: { role: 'ADMIN' | 'HOST' | 'GUEST' | 'USER' },
   ) {
     assertPlatform(user);
     return this.directory.updateRole(user.id, id, body.role);

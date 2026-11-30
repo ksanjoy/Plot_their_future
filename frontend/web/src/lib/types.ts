@@ -25,6 +25,7 @@ export interface AccessibleWedding {
   weddingDate: string | null;
   coverPhotoUrl: string | null;
   role: Role;
+  approvalStatus?: string;
 }
 
 export interface AuthSession {
@@ -666,7 +667,7 @@ export interface DirectoryUser {
   occupation: string | null;
   email?: string | null;
   isPlatformAdmin?: boolean;
-  role?: "ADMIN" | "COUPLE" | "GUEST" | string;
+  role?: "ADMIN" | "HOST" | "GUEST" | "USER" | string;
   blockedAt: string | null;
   blockedReason: string | null;
   createdAt: string;

@@ -7,7 +7,6 @@ import '../data/api_client.dart';
 import '../data/live.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
-import 'tabs/blessings_tab.dart';
 import 'tabs/host_tab.dart';
 import 'tabs/invitation_tab.dart';
 import 'tabs/registry_tab.dart';
@@ -101,7 +100,6 @@ class _WeddingScreenState extends ConsumerState<WeddingScreen> with WidgetsBindi
         final tabs = <({String label, IconData icon, Widget body})>[
           (label: 'Invitation', icon: Icons.mail_outline, body: InvitationTab(site: data)),
           if (data.registryEnabled) (label: 'Home gift', icon: Icons.architecture, body: RegistryTab(site: data)),
-          (label: 'Blessings', icon: Icons.favorite_border, body: BlessingsTab(site: data)),
           if (data.isStaff) (label: 'Host', icon: Icons.dashboard_outlined, body: HostTab(site: data)),
         ];
         final index = _index.clamp(0, tabs.length - 1);
