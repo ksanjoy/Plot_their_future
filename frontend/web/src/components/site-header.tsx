@@ -4,7 +4,7 @@ import { LayoutDashboard, LogIn, LogOut, Menu, ShieldCheck, X } from "lucide-rea
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/lib/auth";
 
 const NAV = [
@@ -151,7 +151,15 @@ export function SiteHeader() {
   );
 }
 
+const emptySubscribe = () => () => {};
+
 export function SiteFooter() {
+  const year = useSyncExternalStore(
+    emptySubscribe,
+    () => new Date().getFullYear(),
+    () => 2026
+  );
+
   return (
     <footer className="mt-16 border-t border-line bg-white/60">
       <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 px-4 py-10 text-sm text-muted md:flex-row md:items-start">
@@ -172,7 +180,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line/80 bg-white/40 py-5">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-muted sm:flex-row">
-          <p>© {new Date().getFullYear()} Plot Their Future. All rights reserved.</p>
+          <p>© {year} Plot Their Future. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <Link href="/terms" className="hover:text-maroon transition">
               Terms & Conditions
